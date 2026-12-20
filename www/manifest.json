@@ -1,0 +1,11 @@
+{
+  "name": "Myrise — Indian Stock Market Terminal",
+  "short_name": "Myrise",
+  "description": "TradingView-style Indian stock market terminal with NIFTY 50, NIFTY 100, SENSEX, MCX Commodities, 17 timeframes, indicators, and FII/DII data.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#131722",
+  "theme_color": "#131722",
+  "orientation": "any",
+  "icons": []
+}

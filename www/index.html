@@ -1,0 +1,2958 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Myrise — Angel One-Style Indian Stock Market Terminal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+          },
+          colors: {
+            tvbg: '#0f141e',
+            tvpanel: '#161c28',
+            tvline: '#252d3d',
+            tvblue: '#3f5bd9',
+            tvbull: '#16a34a',
+            tvbear: '#e11d48',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body { font-family: 'Inter', system-ui, sans-serif; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(120,123,134,0.35); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(120,123,134,0.55); }
+    @keyframes flashUp { 0% { background-color: rgba(22,163,74,0.32); } 100% { background-color: transparent; } }
+    @keyframes flashDown { 0% { background-color: rgba(225,29,72,0.32); } 100% { background-color: transparent; } }
+    .flash-up { animation: flashUp 0.55s ease-out; }
+    .flash-down { animation: flashDown 0.55s ease-out; }
+  </style>
+</head>
+<body class="bg-[#f0f3fa] text-[#0f141e] dark:bg-[#0f141e] dark:text-[#d1d4dc] antialiased min-h-screen flex flex-col">
+  <!-- TRADINGVIEW-STYLE TOP HEADER -->
+  <header class="sticky top-0 z-30 h-12 border-b border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] px-2.5 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+    <!-- Brand & Market Status -->
+    <div class="flex items-center gap-2 min-w-0">
+      <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-[#3f5bd9] via-[#5c7cfa] to-[#ff7a33] flex items-center justify-center text-white shadow-sm shrink-0">
+        <i data-lucide="navigation" class="w-4 h-4 -rotate-45 stroke-[2.5]"></i>
+      </div>
+      <div class="leading-none truncate">
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-sm tracking-tight">Myrise</span>
+          <span class="text-[9px] font-bold px-1 py-0.5 rounded bg-[#3f5bd9]/15 text-[#3f5bd9] uppercase">Pro</span>
+        </div>
+        <div class="text-[10px] text-slate-500 dark:text-[#787b86] flex items-center gap-1 mt-0.5 truncate">
+          <span id="market-status-dot" class="inline-block w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          <span id="market-status-text">IST</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main View Tabs -->
+    <nav class="hidden sm:flex items-center gap-0.5 h-full">
+      <button data-tab="terminal" class="nav-tab h-full px-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="activity" class="w-3.5 h-3.5"></i>Charts
+      </button>
+      <button data-tab="stocks" class="nav-tab h-full px-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="layout-list" class="w-3.5 h-3.5"></i>Stocks
+      </button>
+      <button data-tab="fno" class="nav-tab h-full px-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="layers" class="w-3.5 h-3.5"></i>F&amp;O
+      </button>
+      <button data-tab="optchain" class="nav-tab h-full px-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="table-properties" class="w-3.5 h-3.5"></i>Option Chain
+      </button>
+      <button data-tab="fii" class="nav-tab h-full px-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap">
+        <i data-lucide="building-2" class="w-3.5 h-3.5"></i>FII / DII
+      </button>
+    </nav>
+
+    <!-- Right Controls: Live Tick Engine, IST Clock, Theme -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <div class="hidden xl:flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-[#9598a1] px-2 py-1 rounded bg-slate-100 dark:bg-[#0f141e] border border-slate-200 dark:border-[#252d3d]">
+        <i data-lucide="clock" class="w-3 h-3"></i>
+        <span id="ist-clock">--:--:-- IST</span>
+      </div>
+      <button id="ai-analysis-btn" title="Open live AI Trading Analysis & Pattern Scanner for active chart"
+        class="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition border-purple-500/40 bg-purple-500/15 text-purple-400 hover:bg-purple-500 hover:text-white">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">AI Analysis</span>
+      </button>
+      <button id="voice-toggle-btn" title="Toggle spoken voice alerts (says when active stock is going up or down)"
+        class="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition border-slate-200 dark:border-[#252d3d] bg-slate-100 dark:bg-[#0f141e] text-slate-500 dark:text-[#9598a1] hover:border-[#3f5bd9]">
+        <i id="voice-icon" data-lucide="volume-x" class="w-3.5 h-3.5"></i>
+        <span id="voice-label" class="hidden sm:inline">Voice: OFF</span>
+      </button>
+      <button id="sim-toggle-btn" title="Start / Pause live tick feed anchored to 18 Dec 2026 close"
+        class="flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold border transition border-[#16a34a]/40 bg-[#16a34a]/10 text-[#16a34a]">
+        <span id="sim-dot" class="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse"></span>
+        <span id="sim-label">Live: ON</span>
+      </button>
+      <select id="sim-speed-select" aria-label="Tick speed"
+        class="text-[11px] rounded border border-slate-200 dark:border-[#252d3d] bg-slate-100 dark:bg-[#0f141e] px-1.5 py-1 font-mono font-medium focus:outline-none">
+        <option value="250">250ms</option>
+        <option value="500" selected>500ms</option>
+        <option value="1000">1s</option>
+        <option value="2000">2s</option>
+      </select>
+      <button id="reset-snapshot-btn" title="Reset prices back to exact 18 Dec 2026 closing snapshot"
+        class="hidden md:flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border border-slate-200 dark:border-[#252d3d] bg-slate-100 dark:bg-[#0f141e] hover:border-[#3f5bd9] transition">
+        <i data-lucide="rotate-ccw" class="w-3 h-3"></i>Reset
+      </button>
+      <button id="theme-toggle" title="Toggle Dark / Light Theme"
+        class="p-1.5 rounded border border-slate-200 dark:border-[#252d3d] bg-slate-100 dark:bg-[#0f141e] hover:border-[#3f5bd9] transition">
+        <i data-lucide="sun" class="w-3.5 h-3.5 hidden dark:block"></i>
+        <i data-lucide="moon" class="w-3.5 h-3.5 block dark:hidden"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Nav Tabs -->
+  <div class="sm:hidden flex border-b border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] px-1.5 py-1 gap-1 overflow-x-auto">
+    <button data-tab="terminal" class="nav-tab flex-1 py-1.5 px-1.5 rounded text-[10px] font-semibold text-center whitespace-nowrap">Charts</button>
+    <button data-tab="stocks" class="nav-tab flex-1 py-1.5 px-1.5 rounded text-[10px] font-semibold text-center whitespace-nowrap">Stocks</button>
+    <button data-tab="fno" class="nav-tab flex-1 py-1.5 px-1.5 rounded text-[10px] font-semibold text-center whitespace-nowrap">F&amp;O</button>
+    <button data-tab="optchain" class="nav-tab flex-1 py-1.5 px-1.5 rounded text-[10px] font-semibold text-center whitespace-nowrap">Option Chain</button>
+    <button data-tab="fii" class="nav-tab flex-1 py-1.5 px-1.5 rounded text-[10px] font-semibold text-center whitespace-nowrap">FII/DII</button>
+  </div>
+
+  <!-- COMPACT LIVE TICKER BAR -->
+  <div class="border-b border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#131924] px-3 py-1.5 flex items-center justify-between gap-3 overflow-x-auto text-[11px] shrink-0">
+    <div id="kpi-ticker-strip" class="flex items-center gap-4 whitespace-nowrap font-mono tabular-nums">
+      <!-- Populated dynamically -->
+    </div>
+    <span class="hidden lg:inline-block text-[10px] text-slate-400 dark:text-[#787b86] whitespace-nowrap shrink-0">
+      <span id="weekend-banner-text">Market Closed (Sat/Sun) · Chart frozen at 18 Dec 2026 Close · Resumes Mon 9:15 AM IST</span>
+    </span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: TRADINGVIEW-STYLE TERMINAL (MULTI-CHART + DRAWING RAIL + WL)  -->
+  <!-- ===================================================================== -->
+  <section id="view-terminal" class="flex-1 flex flex-col lg:flex-row min-h-[calc(100vh-110px)] overflow-hidden">
+    <!-- LEFT VERTICAL DRAWING TOOLBAR -->
+    <aside class="hidden md:flex flex-col items-center gap-1.5 w-11 py-2 border-r border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] shrink-0">
+      <button data-tool="cursor" title="Crosshair / Pan (Drag to scroll, Wheel to zoom)" class="draw-tool-btn w-8 h-8 rounded flex items-center justify-center transition">
+        <i data-lucide="crosshair" class="w-4 h-4"></i>
+      </button>
+      <button data-tool="trend" title="Trend Line (Click start & end)" class="draw-tool-btn w-8 h-8 rounded flex items-center justify-center transition">
+        <i data-lucide="slash" class="w-4 h-4"></i>
+      </button>
+      <button data-tool="hline" title="Horizontal Support / Resistance Line" class="draw-tool-btn w-8 h-8 rounded flex items-center justify-center transition">
+        <i data-lucide="minus" class="w-4 h-4"></i>
+      </button>
+      <button data-tool="fib" title="Fibonacci Retracement (Click high & low)" class="draw-tool-btn w-8 h-8 rounded flex items-center justify-center transition">
+        <i data-lucide="align-justify" class="w-4 h-4"></i>
+      </button>
+      <div class="w-6 h-px bg-slate-200 dark:bg-[#252d3d] my-1"></div>
+      <button id="clear-drawings-btn" title="Clear drawings on active chart" class="w-8 h-8 rounded flex items-center justify-center text-slate-400 hover:text-[#e11d48] hover:bg-[#e11d48]/10 transition">
+        <i data-lucide="trash-2" class="w-4 h-4"></i>
+      </button>
+      <button id="autofit-chart-btn" title="Reset Zoom / Auto-Fit Active Chart" class="w-8 h-8 rounded flex items-center justify-center text-slate-400 hover:text-[#3f5bd9] hover:bg-[#3f5bd9]/10 transition">
+        <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+      </button>
+    </aside>
+
+    <!-- CENTER CHART WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0 bg-[#f0f3fa] dark:bg-[#0b0f17]">
+      <!-- ACTIVE PANE TOOLBAR: Layout Switcher + Timing + Type + Indicators -->
+      <div class="border-b border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] px-2.5 sm:px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <!-- Layout Switcher (Independent Multi-Chart) -->
+          <div class="flex items-center gap-0.5 bg-slate-100 dark:bg-[#0f141e] p-0.5 rounded border border-slate-200 dark:border-[#252d3d]">
+            <button data-layout="1" title="Single Full Chart" class="layout-btn px-2 py-0.5 rounded text-[10px] font-bold transition">1×1</button>
+            <button data-layout="2" title="2 Independent Charts Side-by-Side" class="layout-btn px-2 py-0.5 rounded text-[10px] font-bold transition">2×1</button>
+            <button data-layout="4" title="4 Independent Charts Quad Grid" class="layout-btn px-2 py-0.5 rounded text-[10px] font-bold transition">2×2</button>
+          </div>
+
+          <span class="text-slate-300 dark:text-[#252d3d]">|</span>
+
+          <!-- Active Pane Timeframe (All 17 Timeframes) -->
+          <div class="flex items-center gap-0.5" id="timeframe-bar">
+            <button data-tf="1m" class="tf-btn px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold transition">1m</button>
+            <button data-tf="5m" class="tf-btn px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold transition">5m</button>
+            <button data-tf="15m" class="tf-btn px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold transition">15m</button>
+            <button data-tf="1H" class="tf-btn px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold transition">1H</button>
+            <button data-tf="1D" class="tf-btn px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold transition">1D</button>
+            <button data-tf="1W" class="tf-btn px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold transition">1W</button>
+            <button data-tf="1M" class="tf-btn px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold transition">1M</button>
+            <select id="all-tf-select" aria-label="All timeframes" title="Choose any timeframe"
+              class="ml-0.5 text-[10px] font-mono font-semibold rounded border border-slate-200 dark:border-[#252d3d] bg-slate-100 dark:bg-[#0f141e] px-1 py-0.5 focus:outline-none focus:border-[#3f5bd9]">
+              <option value="1m">1m</option>
+              <option value="3m">3m</option>
+              <option value="5m" selected>5m</option>
+              <option value="10m">10m</option>
+              <option value="15m">15m</option>
+              <option value="30m">30m</option>
+              <option value="45m">45m</option>
+              <option value="1H">1H</option>
+              <option value="2H">2H</option>
+              <option value="4H">4H</option>
+              <option value="1D">1D</option>
+              <option value="3D">3D</option>
+              <option value="1W">1W</option>
+              <option value="1M">1M</option>
+              <option value="3M">3M</option>
+              <option value="6M">6M</option>
+              <option value="1Y">1Y</option>
+            </select>
+          </div>
+
+          <span class="text-slate-300 dark:text-[#252d3d]">|</span>
+
+          <!-- Chart Type -->
+          <div class="flex items-center gap-0.5 bg-slate-100 dark:bg-[#0f141e] p-0.5 rounded border border-slate-200 dark:border-[#252d3d]">
+            <button data-ctype="candle" title="Candlestick" class="ctype-btn px-1.5 py-0.5 rounded text-[11px] font-semibold transition flex items-center gap-1">
+              <i data-lucide="candlestick-chart" class="w-3 h-3"></i>
+            </button>
+            <button data-ctype="line" title="Line / Area" class="ctype-btn px-1.5 py-0.5 rounded text-[11px] font-semibold transition flex items-center gap-1">
+              <i data-lucide="trending-up" class="w-3 h-3"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Per-Pane Indicators -->
+        <div class="flex items-center gap-1 flex-wrap text-[10px]">
+          <button data-ind="sma20" class="ind-btn px-1.5 py-0.5 rounded border font-semibold transition">SMA20</button>
+          <button data-ind="ema9" class="ind-btn px-1.5 py-0.5 rounded border font-semibold transition">EMA9</button>
+          <button data-ind="ema21" class="ind-btn px-1.5 py-0.5 rounded border font-semibold transition">EMA21</button>
+          <button data-ind="bb" class="ind-btn px-1.5 py-0.5 rounded border font-semibold transition">BB</button>
+          <button data-ind="vwap" class="ind-btn px-1.5 py-0.5 rounded border font-semibold transition">VWAP</button>
+          <button data-ind="volume" class="ind-btn px-1.5 py-0.5 rounded border font-semibold transition">Vol</button>
+          <button data-ind="patterns" class="ind-btn px-1.5 py-0.5 rounded border font-semibold transition">Patterns</button>
+          <span class="text-slate-300 dark:text-[#252d3d]">|</span>
+          <button data-sub="rsi" class="sub-btn px-1.5 py-0.5 rounded border font-semibold transition">RSI</button>
+          <button data-sub="macd" class="sub-btn px-1.5 py-0.5 rounded border font-semibold transition">MACD</button>
+          <button data-sub="none" class="sub-btn px-1.5 py-0.5 rounded border font-semibold transition">Off</button>
+        </div>
+      </div>
+
+      <!-- MULTI-CHART GRID CONTAINER -->
+      <div id="chart-grid" class="flex-1 grid gap-1 p-1 min-h-[460px] lg:min-h-[540px]">
+        <!-- Panes rendered dynamically -->
+      </div>
+
+      <!-- BOTTOM TECHNICAL & PIVOT STRIP (FOR ACTIVE PANE) -->
+      <div class="border-t border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] px-3 py-2 flex flex-wrap items-center justify-between gap-3 text-[11px] shrink-0">
+        <div class="flex items-center gap-3 flex-wrap tabular-nums font-mono" id="active-pane-pivots">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-2" id="active-pane-verdict"></div>
+          <div class="flex items-center gap-1.5 ml-1">
+            <button id="ao-buy-btn" class="px-3 py-1 rounded text-[11px] font-bold bg-[#16a34a] hover:bg-[#15803d] text-white transition">BUY</button>
+            <button id="ao-sell-btn" class="px-3 py-1 rounded text-[11px] font-bold bg-[#e11d48] hover:bg-[#be123c] text-white transition">SELL</button>
+          </div>
+          <!-- Populated dynamically -->
+        </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDEBAR WATCHLIST (TRADINGVIEW STYLE) -->
+    <aside class="w-full lg:w-[270px] xl:w-[290px] border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] flex flex-col max-h-[340px] lg:max-h-[calc(100vh-110px)] shrink-0">
+      <div class="p-2.5 border-b border-slate-200 dark:border-[#252d3d] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#787b86]">Watchlist · <span id="active-pane-label" class="text-[#3f5bd9]">Pane 1</span></span>
+          <span id="watchlist-count" class="text-[10px] font-mono text-slate-400">52</span>
+        </div>
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input id="watchlist-search" type="text" placeholder="Search symbol, sector..."
+            class="w-full pl-7 pr-2 py-1 text-xs rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] focus:outline-none focus:border-[#3f5bd9]" />
+        </div>
+        <div class="flex items-center gap-1 overflow-x-auto pb-0.5 text-[10px]">
+          <button data-wl-filter="all" class="wl-filter-btn px-1.5 py-0.5 rounded font-semibold whitespace-nowrap transition">All</button>
+          <button data-wl-filter="index" class="wl-filter-btn px-1.5 py-0.5 rounded font-semibold whitespace-nowrap transition">Idx</button>
+          <button data-wl-filter="n50" class="wl-filter-btn px-1.5 py-0.5 rounded font-semibold whitespace-nowrap transition">Nifty 50</button>
+          <button data-wl-filter="next50" class="wl-filter-btn px-1.5 py-0.5 rounded font-semibold whitespace-nowrap transition">Next 50</button>
+          <button data-wl-filter="cmdty" class="wl-filter-btn px-1.5 py-0.5 rounded font-semibold whitespace-nowrap transition">Cmdty</button>
+          <button data-wl-filter="starred" class="wl-filter-btn px-1.5 py-0.5 rounded font-semibold whitespace-nowrap transition">★</button>
+        </div>
+        <div class="flex items-center gap-1">
+          <input id="custom-ticker-input" type="text" placeholder="Add symbol (e.g. ZOMATO)"
+            class="flex-1 min-w-0 px-2 py-1 text-[10px] rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] uppercase focus:outline-none focus:border-[#3f5bd9]" />
+          <button id="add-custom-ticker-btn" class="px-2 py-1 rounded bg-[#3f5bd9] text-white text-[10px] font-bold hover:bg-[#324cc4] transition shrink-0">+ Add</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-12 px-2.5 py-1 text-[10px] font-semibold uppercase text-slate-400 dark:text-[#787b86] border-b border-slate-100 dark:border-[#252d3d]">
+        <div class="col-span-5">Symbol</div>
+        <div class="col-span-4 text-right">Last</div>
+        <div class="col-span-3 text-right">Chg%</div>
+      </div>
+      <div id="watchlist-items" class="overflow-y-auto flex-1 divide-y divide-slate-100 dark:divide-[#252d3d]/60">
+        <!-- Populated dynamically -->
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: ALL 50 NIFTY STOCKS SCREENER                                  -->
+  <!-- ===================================================================== -->
+  <section id="view-stocks" class="hidden max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold">Equity Stocks (NIFTY 100 Cash Segment)</h2>
+          <p class="text-xs text-slate-500 dark:text-[#9598a1]">Separate cash-market screener. Use <strong>B</strong> / <strong>S</strong> for paper orders, <strong>Chart</strong> to plot, or jump to <strong>F&amp;O</strong> / <strong>Option Chain</strong> for derivatives.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="screener-search" type="text" placeholder="Filter ticker, company, sector..."
+              class="w-full pl-8 pr-3 py-1.5 text-xs rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] focus:outline-none focus:border-[#3f5bd9]" />
+          </div>
+          <select id="screener-group" aria-label="Group filter"
+            class="text-xs rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] px-2.5 py-1.5 font-medium focus:outline-none">
+            <option value="equities">All Stocks (NIFTY 100)</option>
+            <option value="n50">NIFTY 50 (50)</option>
+            <option value="next50">NIFTY Next 50 (50)</option>
+            <option value="index">Indices (6)</option>
+          </select>
+          <select id="screener-sector" aria-label="Sector filter"
+            class="text-xs rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] px-2.5 py-1.5 font-medium focus:outline-none">
+            <option value="All">All Sectors</option>
+          </select>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs tabular-nums">
+          <thead>
+            <tr class="border-y border-slate-200 dark:border-[#252d3d] text-slate-500 dark:text-[#787b86] text-[11px] uppercase tracking-wider">
+              <th class="py-2.5 px-2 w-8"></th>
+              <th class="py-2.5 px-2 cursor-pointer hover:text-[#3f5bd9] sort-th" data-sort="symbol">Symbol</th>
+              <th class="py-2.5 px-2 cursor-pointer hover:text-[#3f5bd9] sort-th" data-sort="sector">Sector</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-[#3f5bd9] sort-th" data-sort="ltp">LTP (₹)</th>
+              <th class="py-2.5 px-2 text-right cursor-pointer hover:text-[#3f5bd9] sort-th" data-sort="pct">Change %</th>
+              <th class="py-2.5 px-2 text-right hidden md:table-cell">Day Range (₹)</th>
+              <th class="py-2.5 px-2 text-center hidden sm:table-cell">RSI (14)</th>
+              <th class="py-2.5 px-2 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="screener-tbody" class="divide-y divide-slate-100 dark:divide-[#252d3d]/60"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2B: F&O (FUTURES & OPTIONS + MCX COMMODITIES)                    -->
+  <!-- ===================================================================== -->
+  <section id="view-fno" class="hidden max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="fno-summary-cards"></div>
+
+    <!-- Index Futures -->
+    <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold flex items-center gap-2">
+            Index Futures
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#3f5bd9]/15 text-[#3f5bd9]">31 DEC 2026 EXPIRY</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-[#9598a1]">Near-month derivative contracts with lot sizes, futures premium/basis, and quick Option Chain access.</p>
+        </div>
+        <button id="fno-goto-optchain" class="px-3 py-1.5 rounded text-xs font-semibold bg-[#3f5bd9] hover:bg-[#334bc2] text-white transition flex items-center gap-1.5">
+          <i data-lucide="table-properties" class="w-3.5 h-3.5"></i>Open Option Chain
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3" id="fno-index-cards"></div>
+    </div>
+
+    <!-- Stock Futures Table -->
+    <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold">Stock Futures (Top 20 F&amp;O Contracts)</h2>
+          <p class="text-xs text-slate-500 dark:text-[#9598a1]">Indicative near-month futures anchored to 18 Dec 2026 spot close · Paper simulation only.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative w-52">
+            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <input id="fno-search" type="text" placeholder="Search F&O stock..."
+              class="w-full pl-8 pr-3 py-1.5 text-xs rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] focus:outline-none focus:border-[#3f5bd9]" />
+          </div>
+          <div class="flex items-center gap-1" id="fno-buildup-filters">
+            <button data-buildup="All" class="fno-buildup-btn px-2 py-1 rounded text-[11px] font-semibold border transition">All</button>
+            <button data-buildup="Long Buildup" class="fno-buildup-btn px-2 py-1 rounded text-[11px] font-semibold border transition">Long Buildup</button>
+            <button data-buildup="Short Covering" class="fno-buildup-btn px-2 py-1 rounded text-[11px] font-semibold border transition">Short Covering</button>
+            <button data-buildup="Short Buildup" class="fno-buildup-btn px-2 py-1 rounded text-[11px] font-semibold border transition">Short Buildup</button>
+            <button data-buildup="Long Unwinding" class="fno-buildup-btn px-2 py-1 rounded text-[11px] font-semibold border transition">Long Unwind</button>
+          </div>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs tabular-nums">
+          <thead>
+            <tr class="border-y border-slate-200 dark:border-[#252d3d] text-slate-500 dark:text-[#787b86] text-[11px] uppercase tracking-wider">
+              <th class="py-2.5 px-2">Contract</th>
+              <th class="py-2.5 px-2 text-right">Lot Size</th>
+              <th class="py-2.5 px-2 text-right">Spot (₹)</th>
+              <th class="py-2.5 px-2 text-right">Futures (₹)</th>
+              <th class="py-2.5 px-2 text-right">Basis</th>
+              <th class="py-2.5 px-2 text-right">Chg %</th>
+              <th class="py-2.5 px-2 text-right hidden md:table-cell">OI Chg %</th>
+              <th class="py-2.5 px-2 text-center hidden sm:table-cell">Buildup</th>
+              <th class="py-2.5 px-2 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="fno-stocks-tbody" class="divide-y divide-slate-100 dark:divide-[#252d3d]/60"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- MCX Commodity Futures -->
+    <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4 space-y-3">
+      <div>
+        <h2 class="text-base font-bold">MCX Commodity Futures (9 Contracts)</h2>
+        <p class="text-xs text-slate-500 dark:text-[#9598a1]">Bullion, Energy &amp; Base Metals futures separated from cash equities.</p>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="fno-cmdty-cards"></div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2C: OPTION CHAIN (ANGEL ONE STYLE)                               -->
+  <!-- ===================================================================== -->
+  <section id="view-optchain" class="hidden max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold flex items-center gap-2">
+            Option Chain
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#16a34a]/15 text-[#16a34a]">ANGEL ONE LAYOUT</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-[#9598a1]">Indicative Black-Scholes / synthetic premiums &amp; OI anchored to 18 Dec 2026 closing spot (demo simulation).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1.5">
+            <label for="oc-underlying" class="text-[11px] font-semibold text-slate-400">Underlying</label>
+            <select id="oc-underlying" class="text-xs rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] px-2.5 py-1.5 font-semibold focus:outline-none focus:border-[#3f5bd9]"></select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="oc-expiry" class="text-[11px] font-semibold text-slate-400">Expiry</label>
+            <select id="oc-expiry" class="text-xs rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] px-2.5 py-1.5 font-semibold focus:outline-none focus:border-[#3f5bd9]">
+              <option value="24 Dec 2026|4">24 Dec 2026 (Weekly · 4D)</option>
+              <option value="31 Dec 2026|11" selected>31 Dec 2026 (Monthly · 11D)</option>
+              <option value="28 Jan 2027|39">28 Jan 2027 (Next · 39D)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <label for="oc-range" class="text-[11px] font-semibold text-slate-400">Strikes</label>
+            <select id="oc-range" class="text-xs rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] px-2 py-1.5 font-semibold focus:outline-none focus:border-[#3f5bd9]">
+              <option value="5">ATM ±5</option>
+              <option value="8" selected>ATM ±8</option>
+              <option value="10">ATM ±10</option>
+            </select>
+          </div>
+          <button id="oc-open-chart" class="px-2.5 py-1.5 rounded text-xs font-semibold border border-[#3f5bd9]/40 bg-[#3f5bd9]/10 text-[#3f5bd9] hover:bg-[#3f5bd9] hover:text-white transition">Spot Chart</button>
+        </div>
+      </div>
+
+      <!-- Option Chain KPI Strip -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="oc-kpi-strip"></div>
+
+      <!-- Option Chain Symmetric Table -->
+      <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-[#252d3d]">
+        <table class="w-full text-xs tabular-nums border-collapse">
+          <thead>
+            <tr class="text-[10px] uppercase tracking-wider border-b border-slate-200 dark:border-[#252d3d]">
+              <th colspan="4" class="py-1.5 px-2 text-center bg-[#e11d48]/10 text-[#e11d48] font-bold">CALLS (CE)</th>
+              <th class="py-1.5 px-2 text-center bg-slate-100 dark:bg-[#0f141e] text-[#3f5bd9] font-bold border-x border-slate-200 dark:border-[#252d3d]">STRIKE</th>
+              <th colspan="4" class="py-1.5 px-2 text-center bg-[#16a34a]/10 text-[#16a34a] font-bold">PUTS (PE)</th>
+            </tr>
+            <tr class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-[#787b86] bg-slate-50 dark:bg-[#131924] border-b border-slate-200 dark:border-[#252d3d]">
+              <th class="py-2 px-2 text-right">OI</th>
+              <th class="py-2 px-2 text-right hidden md:table-cell">OI Chg</th>
+              <th class="py-2 px-2 text-right hidden sm:table-cell">IV %</th>
+              <th class="py-2 px-2 text-right">LTP / Trade</th>
+              <th class="py-2 px-3 text-center border-x border-slate-200 dark:border-[#252d3d]">Price (₹)</th>
+              <th class="py-2 px-2 text-left">LTP / Trade</th>
+              <th class="py-2 px-2 text-left hidden sm:table-cell">IV %</th>
+              <th class="py-2 px-2 text-left hidden md:table-cell">OI Chg</th>
+              <th class="py-2 px-2 text-left">OI</th>
+            </tr>
+          </thead>
+          <tbody id="oc-tbody" class="divide-y divide-slate-100 dark:divide-[#252d3d]/60"></tbody>
+        </table>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400 pt-1">
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500/15 border border-amber-500/40 inline-block"></span>In-The-Money (ITM)</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#3f5bd9]/25 border border-[#3f5bd9] inline-block"></span>At-The-Money (ATM)</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#e11d48]/40 inline-block"></span>Call OI (Resistance)</span>
+          <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#16a34a]/40 inline-block"></span>Put OI (Support)</span>
+        </div>
+        <span>Simulated model using Black-Scholes approximation anchored to 18 Dec 2026 spot close · Paper orders only.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: FII / DII ACTIVITY & INSTITUTIONAL BUYING STOCKS              -->
+  <!-- ===================================================================== -->
+  <section id="view-fii" class="hidden max-w-[1600px] w-full mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="fii-summary-cards"></div>
+
+    <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Daily FII vs DII Net Cash Flow (Dec 2026)</h2>
+          <p class="text-xs text-slate-500 dark:text-[#9598a1]">Provisional NSE/BSE cash segment net buying/selling in ₹ Crore (01–18 Dec 2026)</p>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] font-medium">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#3f5bd9] inline-block"></span>FII Net</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#f59e0b] inline-block"></span>DII Net</span>
+        </div>
+      </div>
+      <div class="relative h-72 w-full">
+        <canvas id="fii-dii-chart"></canvas>
+      </div>
+    </div>
+
+    <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold">Current FII / DII Institutional Buying &amp; Block Deals</h2>
+          <p class="text-xs text-slate-500 dark:text-[#9598a1]">Verified NSE/BSE bulk &amp; block deals reported 14–18 Dec 2026</p>
+        </div>
+        <div class="flex items-center gap-1 flex-wrap">
+          <button data-deal-filter="all" class="deal-filter-btn px-2.5 py-1 rounded text-[11px] font-semibold border transition">All</button>
+          <button data-deal-filter="BUY" class="deal-filter-btn px-2.5 py-1 rounded text-[11px] font-semibold border transition">Buying Only</button>
+          <button data-deal-filter="FII" class="deal-filter-btn px-2.5 py-1 rounded text-[11px] font-semibold border transition">FII</button>
+          <button data-deal-filter="DII" class="deal-filter-btn px-2.5 py-1 rounded text-[11px] font-semibold border transition">DII / MFs</button>
+          <button data-deal-filter="SELL" class="deal-filter-btn px-2.5 py-1 rounded text-[11px] font-semibold border transition">Sells</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="border-y border-slate-200 dark:border-[#252d3d] text-slate-500 dark:text-[#787b86] text-[11px] uppercase tracking-wider">
+              <th class="py-2.5 px-2">Date</th>
+              <th class="py-2.5 px-2">Stock</th>
+              <th class="py-2.5 px-2">Institution / Fund</th>
+              <th class="py-2.5 px-2 text-center">Type</th>
+              <th class="py-2.5 px-2 text-center">Action</th>
+              <th class="py-2.5 px-2 text-right">Quantity / Size</th>
+              <th class="py-2.5 px-2 text-right">Avg Price (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="deals-tbody" class="divide-y divide-slate-100 dark:divide-[#252d3d]/60 tabular-nums"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4 space-y-3">
+      <h2 class="text-sm sm:text-base font-bold">Date-Wise Cash Market Activity Table (₹ Crore)</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs tabular-nums">
+          <thead>
+            <tr class="border-y border-slate-200 dark:border-[#252d3d] text-slate-500 dark:text-[#787b86] text-[11px] uppercase tracking-wider">
+              <th class="py-2.5 px-2">Date</th>
+              <th class="py-2.5 px-2 text-right">FII Gross Buy</th>
+              <th class="py-2.5 px-2 text-right">FII Gross Sell</th>
+              <th class="py-2.5 px-2 text-right">FII Net</th>
+              <th class="py-2.5 px-2 text-right">DII Gross Buy</th>
+              <th class="py-2.5 px-2 text-right">DII Gross Sell</th>
+              <th class="py-2.5 px-2 text-right">DII Net</th>
+              <th class="py-2.5 px-2 text-right">Combined Net</th>
+            </tr>
+          </thead>
+          <tbody id="fii-daily-tbody" class="divide-y divide-slate-100 dark:divide-[#252d3d]/60"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED MARKET DATA (18 Dec 2026 Snapshot — Google Finance / NSE / Groww)
+    // =========================================================================
+    const NIFTY_5M_SERIES = [
+      ["09:15",25693.40],["09:20",25590.45],["09:25",25568.35],["09:30",25590.20],["09:35",25567.40],
+      ["09:40",25564.60],["09:45",25562.40],["09:50",25622.30],["09:55",25631.55],["10:00",25628.50],
+      ["10:05",25628.20],["10:10",25664.30],["10:15",25641.90],["10:20",25660.85],["10:25",25670.70],
+      ["10:30",25653.65],["10:35",25664.20],["10:40",25678.45],["10:45",25704.70],["10:50",25730.40],
+      ["10:55",25712.60],["11:00",25721.20],["11:05",25753.55],["11:10",25758.45],["11:15",25759.75],
+      ["11:20",25766.15],["11:25",25759.90],["11:30",25743.35],["11:35",25744.30],["11:40",25764.65],
+      ["11:45",25766.25],["11:50",25773.30],["11:55",25707.75],["12:00",25709.10],["12:05",25724.90],
+      ["12:10",25730.75],["12:15",25723.35],["12:20",25726.85],["12:25",25740.70],["12:30",25750.65],
+      ["12:35",25744.05],["12:40",25749.55],["12:45",25737.90],["12:50",25730.75],["12:55",25723.85],
+      ["13:00",25734.60],["13:05",25745.65],["13:10",25755.40],["13:15",25738.20],["13:20",25737.15],
+      ["13:25",25729.65],["13:30",25716.40],["13:35",25732.35],["13:40",25745.35],["13:45",25756.00],
+      ["13:50",25757.65],["13:55",25764.50],["14:00",25760.20],["14:05",25764.85],["14:10",25767.75],
+      ["14:15",25763.85],["14:20",25770.55],["14:25",25777.60],["14:30",25781.15],["14:35",25788.75],
+      ["14:40",25781.25],["14:45",25778.70],["14:50",25774.40],["14:55",25774.90],["15:00",25765.25],
+      ["15:05",25782.65],["15:10",25793.90],["15:15",25799.70],["15:20",25795.40],["15:25",25802.50],
+      ["15:30",25808.05],["15:41",25728.55]
+    ];
+
+    const SENSEX_5M_SERIES = [
+      ["09:55",83403.70],["10:00",83396.67],["10:05",83413.43],["10:10",83529.55],["10:15",83445.68],
+      ["10:20",83505.42],["10:25",83530.77],["10:30",83489.15],["10:35",83533.05],["10:40",83573.17],
+      ["10:45",83659.39],["10:50",83748.94],["10:55",83688.40],["11:00",83714.74],["11:05",83805.66],
+      ["11:10",83858.79],["11:15",83856.73],["11:20",83880.45],["11:25",83859.35],["11:30",83792.86],
+      ["11:35",83803.61],["11:40",83880.00],["11:45",83890.57],["11:50",83928.81],["11:55",83687.49],
+      ["12:00",83690.16],["12:05",83747.46],["12:10",83768.09],["12:15",83742.32],["12:20",83748.76],
+      ["12:25",83776.73],["12:30",83802.38],["12:35",83793.32],["12:40",83808.15],["12:45",83755.91],
+      ["12:50",83732.91],["12:55",83703.81],["13:00",83731.98],["13:05",83768.97],["13:10",83801.33],
+      ["13:15",83748.61],["13:20",83720.75],["13:25",83703.83],["13:30",83653.34],["13:35",83708.24],
+      ["13:40",83753.07],["13:45",83783.04],["13:50",83784.52],["13:55",83817.33],["14:00",83789.89],
+      ["14:05",83804.41],["14:10",83820.52],["14:15",83794.85],["14:20",83823.23],["14:25",83839.33],
+      ["14:30",83851.29],["14:35",83889.35],["14:40",83865.84],["14:45",83865.16],["14:50",83840.10],
+      ["14:55",83841.35],["15:00",83802.70],["15:05",83859.79],["15:10",83888.50],["15:15",83904.90],
+      ["15:20",83893.28],["15:25",83922.92],["15:30",83956.30],["15:42",83654.40]
+    ];
+
+    const INSTRUMENTS_SOURCE = [
+      { symbol: "NIFTY 50", name: "National Stock Exchange Benchmark 50", exchange: "NSE INDEX", sector: "Benchmark", isIndex: true, ltp: 25728.55, prevClose: 25660.25, open: 25709.60, high: 25819.60, low: 25543.30, pct: 0.27, pe: 20.96, pb: 3.16 },
+      { symbol: "SENSEX", name: "BSE S&P Sensex 30 Index", exchange: "BSE INDEX", sector: "Benchmark", isIndex: true, ltp: 83654.40, prevClose: 83586.55, open: 83694.27, high: 83987.30, low: 83170.22, pct: 0.08 },
+      { symbol: "ADANIENT", name: "Adani Enterprises Ltd", exchange: "NSE", sector: "Metals", ltp: 2401.70, open: 2416.10, high: 2429.60, low: 2388.10, prevClose: 2423.90, pct: -0.92 },
+      { symbol: "ADANIPORTS", name: "Adani Ports & SEZ Ltd", exchange: "NSE", sector: "Infrastructure", ltp: 1835.00, pct: -0.22 },
+      { symbol: "APOLLOHOSP", name: "Apollo Hospitals Enterprise", exchange: "NSE", sector: "Healthcare", ltp: 9575.50, open: 9542.00, high: 9669.00, low: 9505.00, prevClose: 9566.00, pct: 0.10 },
+      { symbol: "ASIANPAINT", name: "Asian Paints Ltd", exchange: "NSE", sector: "Consumer", ltp: 2585.80, pct: -1.59 },
+      { symbol: "AXISBANK", name: "Axis Bank Ltd", exchange: "NSE", sector: "Banks", ltp: 1429.70, open: 1433.90, high: 1442.30, low: 1422.80, prevClose: 1440.00, pct: -0.72 },
+      { symbol: "BAJAJ-AUTO", name: "Bajaj Auto Ltd", exchange: "NSE", sector: "Auto", ltp: 10311.00, open: 10415.00, high: 10478.00, low: 10291.00, prevClose: 10480.00, pct: -1.61 },
+      { symbol: "BAJFINANCE", name: "Bajaj Finance Ltd", exchange: "NSE", sector: "Finance", ltp: 1072.60, open: 1059.00, high: 1086.70, low: 1043.60, prevClose: 1079.20, pct: -0.61 },
+      { symbol: "BAJAJFINSV", name: "Bajaj Finserv Ltd", exchange: "NSE", sector: "Finance", ltp: 1870.95, pct: -1.40 },
+      { symbol: "BEL", name: "Bharat Electronics Ltd", exchange: "NSE", sector: "Defence", ltp: 423.00, open: 423.50, high: 426.20, low: 419.95, prevClose: 423.20, pct: -0.05 },
+      { symbol: "BHARTIARTL", name: "Bharti Airtel Ltd", exchange: "NSE", sector: "Telecom", ltp: 2038.00, open: 2023.80, high: 2040.00, low: 1998.20, prevClose: 2020.80, pct: 0.85 },
+      { symbol: "BSE", name: "BSE Limited", exchange: "NSE", sector: "Capital Markets", ltp: 3953.00, open: 4037.00, high: 4037.00, low: 3923.00, prevClose: 4038.00, pct: -2.11 },
+      { symbol: "CIPLA", name: "Cipla Ltd", exchange: "NSE", sector: "Pharma", ltp: 1515.00, pct: -0.90 },
+      { symbol: "COALINDIA", name: "Coal India Ltd", exchange: "NSE", sector: "Mining", ltp: 382.35, pct: -0.74 },
+      { symbol: "DRREDDY", name: "Dr. Reddy's Laboratories", exchange: "NSE", sector: "Pharma", ltp: 1372.00, pct: -0.69 },
+      { symbol: "EICHERMOT", name: "Eicher Motors Ltd", exchange: "NSE", sector: "Auto", ltp: 8400.00, pct: -0.84 },
+      { symbol: "ETERNAL", name: "Eternal Ltd", exchange: "NSE", sector: "Internet", ltp: 412.35, open: 408.00, high: 413.40, low: 401.50, prevClose: 406.95, pct: 1.33 },
+      { symbol: "GRASIM", name: "Grasim Industries Ltd", exchange: "NSE", sector: "Cement", ltp: 3134.15, pct: -0.44 },
+      { symbol: "HCLTECH", name: "HCL Technologies Ltd", exchange: "NSE", sector: "IT", ltp: 1433.50, open: 1446.00, high: 1463.40, low: 1432.60, prevClose: 1462.00, pct: -1.95 },
+      { symbol: "HDFCBANK", name: "HDFC Bank Ltd", exchange: "NSE", sector: "Banks", ltp: 877.50, open: 872.45, high: 878.05, low: 858.00, prevClose: 879.00, pct: -0.17 },
+      { symbol: "HDFCLIFE", name: "HDFC Life Insurance Co", exchange: "NSE", sector: "Insurance", ltp: 611.00, pct: -0.33 },
+      { symbol: "HINDALCO", name: "Hindalco Industries Ltd", exchange: "NSE", sector: "Metals", ltp: 914.15, open: 927.00, high: 930.70, low: 910.30, prevClose: 925.00, pct: -1.17 },
+      { symbol: "HINDUNILVR", name: "Hindustan Unilever Ltd", exchange: "NSE", sector: "FMCG", ltp: 2173.30, pct: -0.03 },
+      { symbol: "ICICIBANK", name: "ICICI Bank Ltd", exchange: "NSE", sector: "Banks", ltp: 1659.50, open: 1638.90, high: 1665.00, low: 1630.10, prevClose: 1633.30, pct: 1.60 },
+      { symbol: "INDIGO", name: "InterGlobe Aviation (IndiGo)", exchange: "NSE", sector: "Aviation", ltp: 5710.00, open: 5737.00, high: 5739.00, low: 5616.00, prevClose: 5800.00, pct: -1.55 },
+      { symbol: "INFY", name: "Infosys Ltd", exchange: "NSE", sector: "IT", ltp: 1095.20, open: 1105.00, high: 1117.50, low: 1093.40, prevClose: 1127.80, pct: -2.89 },
+      { symbol: "ITC", name: "ITC Limited", exchange: "NSE", sector: "FMCG", ltp: 304.40, open: 297.90, high: 304.40, low: 292.20, prevClose: 298.70, pct: 1.91 },
+      { symbol: "JIOFIN", name: "Jio Financial Services", exchange: "NSE", sector: "Finance", ltp: 210.75, pct: -0.75 },
+      { symbol: "JSWSTEEL", name: "JSW Steel Ltd", exchange: "NSE", sector: "Metals", ltp: 1311.10, pct: 0.57 },
+      { symbol: "KOTAKBANK", name: "Kotak Mahindra Bank Ltd", exchange: "NSE", sector: "Banks", ltp: 518.90, open: 518.50, high: 522.50, low: 514.80, prevClose: 517.00, pct: 0.37 },
+      { symbol: "LT", name: "Larsen & Toubro Ltd", exchange: "NSE", sector: "Infrastructure", ltp: 4290.00, open: 4290.00, high: 4295.00, low: 4237.00, prevClose: 4290.00, pct: 0.00 },
+      { symbol: "M&M", name: "Mahindra & Mahindra Ltd", exchange: "NSE", sector: "Auto", ltp: 3492.40, open: 3479.00, high: 3498.30, low: 3405.00, prevClose: 3489.20, pct: 0.09 },
+      { symbol: "MARUTI", name: "Maruti Suzuki India Ltd", exchange: "NSE", sector: "Auto", ltp: 13507.00, open: 13600.00, high: 13615.00, low: 13271.00, prevClose: 13600.00, pct: -0.68 },
+      { symbol: "MAXHEALTH", name: "Max Healthcare Institute", exchange: "NSE", sector: "Healthcare", ltp: 1127.00, open: 1119.10, high: 1133.00, low: 1109.00, prevClose: 1106.50, pct: 1.85 },
+      { symbol: "NESTLEIND", name: "Nestle India Ltd", exchange: "NSE", sector: "FMCG", ltp: 1312.65, pct: 1.46 },
+      { symbol: "NTPC", name: "NTPC Limited", exchange: "NSE", sector: "Power", ltp: 318.20, pct: -0.47 },
+      { symbol: "ONGC", name: "Oil & Natural Gas Corp", exchange: "NSE", sector: "Energy", ltp: 214.80, pct: -1.47 },
+      { symbol: "POWERGRID", name: "Power Grid Corp of India", exchange: "NSE", sector: "Power", ltp: 265.00, pct: 0.61 },
+      { symbol: "RELIANCE", name: "Reliance Industries Ltd", exchange: "NSE", sector: "Energy", ltp: 1244.00, open: 1241.10, high: 1247.20, low: 1227.30, prevClose: 1240.00, pct: 0.32 },
+      { symbol: "SBILIFE", name: "SBI Life Insurance Co", exchange: "NSE", sector: "Insurance", ltp: 1817.90, pct: -0.01 },
+      { symbol: "SBIN", name: "State Bank of India", exchange: "NSE", sector: "Banks", ltp: 1082.80, open: 1074.00, high: 1092.80, low: 1070.70, prevClose: 1074.00, pct: 0.82 },
+      { symbol: "SHRIRAMFIN", name: "Shriram Finance Ltd", exchange: "NSE", sector: "Finance", ltp: 871.60, open: 885.00, high: 886.00, low: 866.60, prevClose: 887.90, pct: -1.84 },
+      { symbol: "SUNPHARMA", name: "Sun Pharmaceutical Ind", exchange: "NSE", sector: "Pharma", ltp: 2075.00, open: 2072.00, high: 2095.20, low: 2070.60, prevClose: 2084.30, pct: -0.45 },
+      { symbol: "TATACONSUM", name: "Tata Consumer Products", exchange: "NSE", sector: "FMCG", ltp: 1150.10, pct: -0.12 },
+      { symbol: "TATASTEEL", name: "Tata Steel Ltd", exchange: "NSE", sector: "Metals", ltp: 162.11, open: 162.00, high: 163.39, low: 160.71, prevClose: 162.26, pct: -0.09 },
+      { symbol: "TCS", name: "Tata Consultancy Services", exchange: "NSE", sector: "IT", ltp: 2495.00, open: 2525.00, high: 2560.00, low: 2482.00, prevClose: 2562.10, pct: -2.62 },
+      { symbol: "TECHM", name: "Tech Mahindra Ltd", exchange: "NSE", sector: "IT", ltp: 931.50, open: 922.20, high: 952.90, low: 917.00, prevClose: 945.00, pct: -1.43 },
+      { symbol: "TITAN", name: "Titan Company Ltd", exchange: "NSE", sector: "Consumer", ltp: 4694.60, open: 4725.00, high: 4757.70, low: 4683.00, prevClose: 4734.00, pct: -0.83 },
+      { symbol: "TMPV", name: "Tata Motors Passenger Veh", exchange: "NSE", sector: "Auto", ltp: 258.00, pct: -1.34 },
+      { symbol: "TRENT", name: "Trent Limited", exchange: "NSE", sector: "Retail", ltp: 3221.00, open: 3149.10, high: 3249.60, low: 3140.10, prevClose: 3155.30, pct: 2.08 },
+      { symbol: "ULTRACEMCO", name: "UltraTech Cement Ltd", exchange: "NSE", sector: "Cement", ltp: 12029.95, pct: -1.00 }
+    ];
+
+    
+    const BANKNIFTY_5M_SERIES = [
+      ["09:15",63653.15],["09:20",63359.00],["09:25",63364.85],["09:30",63366.30],["09:35",63339.80],
+      ["09:40",63304.80],["09:45",63261.40],["09:50",63400.85],["09:55",63379.40],["10:00",63386.45],
+      ["10:05",63408.65],["10:10",63499.95],["10:15",63406.65],["10:20",63486.60],["10:25",63526.90],
+      ["10:30",63445.80],["10:35",63423.60],["10:40",63436.20],["10:45",63476.90],["10:50",63595.05],
+      ["10:55",63568.85],["11:00",63590.55],["11:05",63729.15],["11:10",63735.85],["11:15",63793.55],
+      ["11:20",63869.65],["11:25",63884.40],["11:30",63801.60],["11:35",63832.60],["11:40",63922.75],
+      ["11:45",63888.85],["11:50",63928.85],["11:55",63799.10],["12:00",63790.10],["12:05",63840.85],
+      ["12:10",63878.00],["12:15",63822.80],["12:20",63824.40],["12:25",63794.20],["12:30",63794.50],
+      ["12:35",63725.05],["12:40",63748.15],["12:45",63684.65],["12:50",63712.00],["12:55",63729.40],
+      ["13:00",63787.40],["13:05",63819.30],["13:10",63833.75],["13:15",63792.00],["13:20",63780.60],
+      ["13:25",63759.05],["13:30",63709.60],["13:35",63763.10],["13:40",63815.15],["13:45",63849.05],
+      ["13:50",63867.20],["13:55",63897.40],["14:00",63912.00],["14:05",63935.90],["14:10",63884.20],
+      ["14:15",63877.85],["14:20",63911.15],["14:25",63933.10],["14:30",63946.85],["14:35",63973.85],
+      ["14:40",63934.85],["14:45",63908.80],["14:50",63886.65],["14:55",63927.10],["15:00",63926.15],
+      ["15:05",63974.10],["15:10",63986.50],["15:15",63986.05],["15:20",63993.25],["15:25",63971.45],
+      ["15:30",63981.40],["15:41",63909.60]
+    ];
+
+    const NIFTY100_5M_SERIES = [
+      ["09:15",26567.65],["09:20",26459.40],["09:25",26432.70],["09:30",26455.00],["09:35",26428.85],
+      ["09:40",26422.70],["09:45",26420.55],["09:50",26484.30],["09:55",26489.10],["10:00",26484.30],
+      ["10:05",26482.45],["10:10",26518.40],["10:15",26493.40],["10:20",26512.55],["10:25",26520.50],
+      ["10:30",26503.40],["10:35",26514.00],["10:40",26525.75],["10:45",26551.35],["10:50",26576.80],
+      ["10:55",26557.85],["11:00",26569.50],["11:05",26603.50],["11:10",26609.70],["11:15",26611.50],
+      ["11:20",26619.20],["11:25",26614.40],["11:30",26595.15],["11:35",26595.00],["11:40",26615.20],
+      ["11:45",26616.20],["11:50",26621.70],["11:55",26560.35],["12:00",26557.45],["12:05",26575.65],
+      ["12:10",26579.30],["12:15",26571.40],["12:20",26574.20],["12:25",26587.30],["12:30",26597.10],
+      ["12:35",26591.25],["12:40",26596.65],["12:45",26582.80],["12:50",26576.55],["12:55",26566.30],
+      ["13:00",26574.50],["13:05",26587.50],["13:10",26595.50],["13:15",26579.65],["13:20",26578.15],
+      ["13:25",26570.95],["13:30",26560.20],["13:35",26577.90],["13:40",26592.65],["13:45",26602.65],
+      ["13:50",26604.40],["13:55",26612.35],["14:00",26609.85],["14:05",26617.25],["14:10",26620.10],
+      ["14:15",26616.40],["14:20",26624.85],["14:25",26633.90],["14:30",26636.20],["14:35",26641.95],
+      ["14:40",26631.05],["14:45",26630.80],["14:50",26626.15],["14:55",26630.25],["15:00",26619.50],
+      ["15:05",26637.50],["15:10",26650.05],["15:15",26655.35],["15:20",26653.15],["15:25",26659.35],
+      ["15:30",26667.60],["15:41",26591.15]
+    ];
+
+    const EXTRA_INSTRUMENTS = [
+      // Additional Indices
+      { symbol: "NIFTY BANK", name: "NSE Bank Nifty 12 Index", exchange: "NSE INDEX", sector: "Benchmark", isIndex: true, group: "index", ltp: 63909.60, prevClose: 63579.75, open: 63697.20, high: 64037.00, low: 63229.00, pct: 0.52 },
+      { symbol: "NIFTY 100", name: "NSE Nifty 100 Large Cap Index", exchange: "NSE INDEX", sector: "Benchmark", isIndex: true, group: "index", ltp: 26591.15, prevClose: 26516.85, open: 26573.50, high: 26678.35, low: 26403.70, pct: 0.28 },
+      { symbol: "NIFTY NEXT 50", name: "NSE Nifty Next 50 Index", exchange: "NSE INDEX", sector: "Benchmark", isIndex: true, group: "index", ltp: 73045.45, prevClose: 72793.85, open: 73021.25, high: 73221.55, low: 72568.65, pct: 0.35 },
+      { symbol: "INDIA VIX", name: "NSE India Volatility Index", exchange: "NSE INDEX", sector: "Volatility", isIndex: true, group: "index", ltp: 13.39, prevClose: 14.16, pct: -5.42 },
+
+      // MCX Commodities (Dec 17-18, 2026 verified levels)
+      { symbol: "GOLD", name: "MCX Gold Futures (per 10g)", exchange: "MCX", sector: "Bullion", isCmdty: true, group: "cmdty", ltp: 125800.00, high: 126800.00, low: 124800.00, pct: 0.22 },
+      { symbol: "SILVER", name: "MCX Silver Futures (per kg)", exchange: "MCX", sector: "Bullion", isCmdty: true, group: "cmdty", ltp: 148500.00, high: 150500.00, low: 146500.00, pct: -0.40 },
+      { symbol: "CRUDEOIL", name: "MCX Crude Oil Futures (per bbl)", exchange: "MCX", sector: "Energy", isCmdty: true, group: "cmdty", ltp: 7540.00, low: 7500.00, pct: 0.85 },
+      { symbol: "NATURALGAS", name: "MCX Natural Gas Futures (per mmBtu)", exchange: "MCX", sector: "Energy", isCmdty: true, group: "cmdty", ltp: 352.00, pct: 0.45 },
+      { symbol: "COPPER", name: "MCX Copper Futures (per kg)", exchange: "MCX", sector: "Base Metals", isCmdty: true, group: "cmdty", ltp: 1119.40, open: 1121.35, prevClose: 1123.30, pct: -0.35 },
+      { symbol: "ALUMINIUM", name: "MCX Aluminium Futures (per kg)", exchange: "MCX", sector: "Base Metals", isCmdty: true, group: "cmdty", ltp: 297.00, pct: 0.12 },
+      { symbol: "ZINC", name: "MCX Zinc Futures (per kg)", exchange: "MCX", sector: "Base Metals", isCmdty: true, group: "cmdty", ltp: 353.00, pct: -0.15 },
+      { symbol: "LEAD", name: "MCX Lead Futures (per kg)", exchange: "MCX", sector: "Base Metals", isCmdty: true, group: "cmdty", ltp: 191.00, pct: 0.05 },
+      { symbol: "NICKEL", name: "MCX Nickel Futures (per kg)", exchange: "MCX", sector: "Base Metals", isCmdty: true, group: "cmdty", ltp: 1432.00, pct: -0.28 },
+
+      // All 50 NIFTY Next 50 Constituents (completing NIFTY 100!)
+      { symbol: "ABB", name: "ABB India Ltd", exchange: "NSE", sector: "Capital Goods", group: "next50", ltp: 7540.00, pct: 1.24 },
+      { symbol: "ADANIENSOL", name: "Adani Energy Solutions", exchange: "NSE", sector: "Power", group: "next50", ltp: 1313.00, pct: -1.06 },
+      { symbol: "ADANIGREEN", name: "Adani Green Energy", exchange: "NSE", sector: "Power", group: "next50", ltp: 1112.80, pct: -1.65 },
+      { symbol: "ADANIPOWER", name: "Adani Power Ltd", exchange: "NSE", sector: "Power", group: "next50", ltp: 191.52, pct: -0.03 },
+      { symbol: "AMBUJACEM", name: "Ambuja Cements Ltd", exchange: "NSE", sector: "Cement", group: "next50", ltp: 344.85, pct: -1.75 },
+      { symbol: "BAJAJHLDNG", name: "Bajaj Holdings & Inv.", exchange: "NSE", sector: "Finance", group: "next50", ltp: 11676.00, pct: -0.51 },
+      { symbol: "BANKBARODA", name: "Bank of Baroda", exchange: "NSE", sector: "Banks", group: "next50", ltp: 291.15, pct: 1.38 },
+      { symbol: "BOSCHLTD", name: "Bosch Ltd", exchange: "NSE", sector: "Auto", group: "next50", ltp: 57950.00, pct: -0.26 },
+      { symbol: "BPCL", name: "Bharat Petroleum Corp", exchange: "NSE", sector: "Energy", group: "next50", ltp: 295.30, pct: -0.59 },
+      { symbol: "BRITANNIA", name: "Britannia Industries", exchange: "NSE", sector: "FMCG", group: "next50", ltp: 4880.00, pct: -1.11 },
+      { symbol: "CANBK", name: "Canara Bank", exchange: "NSE", sector: "Banks", group: "next50", ltp: 125.40, pct: -0.48 },
+      { symbol: "CGPOWER", name: "CG Power & Ind. Sol.", exchange: "NSE", sector: "Capital Goods", group: "next50", ltp: 814.00, pct: 2.78 },
+      { symbol: "CHOLAFIN", name: "Cholamandalam Inv & Fin", exchange: "NSE", sector: "Finance", group: "next50", ltp: 1741.90, pct: -0.22 },
+      { symbol: "CUMMINSIND", name: "Cummins India Ltd", exchange: "NSE", sector: "Capital Goods", group: "next50", ltp: 4275.00, pct: -0.58 },
+      { symbol: "DIVISLAB", name: "Divi's Laboratories", exchange: "NSE", sector: "Pharma", group: "next50", ltp: 12734.00, pct: 1.05 },
+      { symbol: "DLF", name: "DLF Limited", exchange: "NSE", sector: "Realty", group: "next50", ltp: 807.05, pct: 1.26 },
+      { symbol: "DMART", name: "Avenue Supermarts (DMart)", exchange: "NSE", sector: "Retail", group: "next50", ltp: 3519.90, pct: -0.51 },
+      { symbol: "GAIL", name: "GAIL (India) Ltd", exchange: "NSE", sector: "Energy", group: "next50", ltp: 187.01, pct: -0.13 },
+      { symbol: "GODREJCP", name: "Godrej Consumer Products", exchange: "NSE", sector: "FMCG", group: "next50", ltp: 895.90, pct: -1.17 },
+      { symbol: "HAL", name: "Hindustan Aeronautics", exchange: "NSE", sector: "Defence", group: "next50", ltp: 5426.00, pct: -1.08 },
+      { symbol: "HDFCAMC", name: "HDFC Asset Mgmt Co", exchange: "NSE", sector: "Finance", group: "next50", ltp: 2701.00, pct: 0.34 },
+      { symbol: "HINDZINC", name: "Hindustan Zinc Ltd", exchange: "NSE", sector: "Metals", group: "next50", ltp: 537.80, pct: 1.00 },
+      { symbol: "HYUNDAI", name: "Hyundai Motor India", exchange: "NSE", sector: "Auto", group: "next50", ltp: 1900.00, pct: -1.61 },
+      { symbol: "IDEA", name: "Vodafone Idea Ltd", exchange: "NSE", sector: "Telecom", group: "next50", ltp: 11.16, pct: -0.45 },
+      { symbol: "IOC", name: "Indian Oil Corporation", exchange: "NSE", sector: "Energy", group: "next50", ltp: 142.42, pct: -0.36 },
+      { symbol: "IRFC", name: "Indian Railway Finance", exchange: "NSE", sector: "Finance", group: "next50", ltp: 77.40, pct: 0.58 },
+      { symbol: "JINDALSTEL", name: "Jindal Steel & Power", exchange: "NSE", sector: "Metals", group: "next50", ltp: 1104.00, pct: 0.27 },
+      { symbol: "LTM", name: "LTM Ltd", exchange: "NSE", sector: "IT", group: "next50", ltp: 4195.00, pct: -3.00 },
+      { symbol: "MAZDOCK", name: "Mazagon Dock Shipbuilders", exchange: "NSE", sector: "Defence", group: "next50", ltp: 1865.00, pct: -0.47 },
+      { symbol: "MOTHERSON", name: "Samvardhana Motherson", exchange: "NSE", sector: "Auto", group: "next50", ltp: 169.00, pct: 0.37 },
+      { symbol: "MUTHOOTFIN", name: "Muthoot Finance Ltd", exchange: "NSE", sector: "Finance", group: "next50", ltp: 2464.40, pct: -1.44 },
+      { symbol: "PFC", name: "Power Finance Corp", exchange: "NSE", sector: "Finance", group: "next50", ltp: 311.30, pct: -0.61 },
+      { symbol: "PIDILITIND", name: "Pidilite Industries", exchange: "NSE", sector: "Chemicals", group: "next50", ltp: 1600.70, pct: -1.68 },
+      { symbol: "PNB", name: "Punjab National Bank", exchange: "NSE", sector: "Banks", group: "next50", ltp: 143.86, pct: 0.53 },
+      { symbol: "POLYCAB", name: "Polycab India Ltd", exchange: "NSE", sector: "Capital Goods", group: "next50", ltp: 7431.50, pct: 0.32 },
+      { symbol: "POWERINDIA", name: "Hitachi Energy India", exchange: "NSE", sector: "Capital Goods", group: "next50", ltp: 32020.00, pct: 2.93 },
+      { symbol: "SIEMENS", name: "Siemens Ltd", exchange: "NSE", sector: "Capital Goods", group: "next50", ltp: 3807.00, pct: 1.12 },
+      { symbol: "ENRIN", name: "Siemens Energy India", exchange: "NSE", sector: "Power", group: "next50", ltp: 3444.00, pct: 1.15 },
+      { symbol: "SOLARINDS", name: "Solar Industries India", exchange: "NSE", sector: "Defence", group: "next50", ltp: 19900.00, pct: -0.43 },
+      { symbol: "TATACAP", name: "Tata Capital Ltd", exchange: "NSE", sector: "Finance", group: "next50", ltp: 340.45, pct: 1.17 },
+      { symbol: "TATAMOTORS", name: "Tata Motors Ltd", exchange: "NSE", sector: "Auto", group: "next50", ltp: 419.65, pct: 1.41 },
+      { symbol: "TATAPOWER", name: "Tata Power Company", exchange: "NSE", sector: "Power", group: "next50", ltp: 327.00, pct: 0.60 },
+      { symbol: "TORNTPHARM", name: "Torrent Pharmaceuticals", exchange: "NSE", sector: "Pharma", group: "next50", ltp: 5176.50, pct: -0.15 },
+      { symbol: "TVSMOTOR", name: "TVS Motor Company", exchange: "NSE", sector: "Auto", group: "next50", ltp: 4345.00, pct: 0.12 },
+      { symbol: "UNIONBANK", name: "Union Bank of India", exchange: "NSE", sector: "Banks", group: "next50", ltp: 198.94, pct: 1.68 },
+      { symbol: "VBL", name: "Varun Beverages Ltd", exchange: "NSE", sector: "FMCG", group: "next50", ltp: 433.00, pct: 3.89 },
+      { symbol: "VEDL", name: "Vedanta Ltd", exchange: "NSE", sector: "Metals", group: "next50", ltp: 226.36, pct: -0.19 },
+      { symbol: "VEDLALUM", name: "Vedanta Aluminium Metal", exchange: "NSE", sector: "Metals", group: "next50", ltp: 365.00, pct: -5.10 },
+      { symbol: "WI915", name: "Wipro Ltd", exchange: "NSE", sector: "IT", group: "next50", ltp: 187.70, pct: -0.51 },
+      { symbol: "ZYDUSLIFE", name: "Zydus Lifesciences", exchange: "NSE", sector: "Pharma", group: "next50", ltp: 1333.50, pct: 6.41 }
+    ];
+
+    const FII_DII_DAILY = [
+      { date: "18 Dec 2026", short: "18 Dec", fiiBuy: 34773.36, fiiSell: 30647.19, fiiNet: 4126.17, diiBuy: 22763.41, diiSell: 22914.20, diiNet: -150.79 },
+      { date: "17 Dec 2026", short: "17 Dec", fiiBuy: 14220.80, fiiSell: 12748.14, fiiNet: 1472.66, diiBuy: 15790.01, diiSell: 14439.52, diiNet: 1350.49 },
+      { date: "16 Dec 2026", short: "16 Dec", fiiBuy: 15165.96, fiiSell: 13181.55, fiiNet: 1984.41, diiBuy: 16890.94, diiSell: 17317.30, diiNet: -426.36 },
+      { date: "15 Dec 2026", short: "15 Dec", fiiBuy: 16772.64, fiiSell: 15704.44, fiiNet: 1068.20, diiBuy: 11557.60, diiSell: 14033.55, diiNet: -2475.95 },
+      { date: "14 Dec 2026", short: "14 Dec", fiiBuy: 15806.22, fiiSell: 14064.23, fiiNet: 1741.99, diiBuy: 14303.37, diiSell: 13491.04, diiNet: 812.33 },
+      { date: "11 Dec 2026", short: "11 Dec", fiiBuy: 13120.61, fiiSell: 13565.06, fiiNet: -444.45, diiBuy: 15314.10, diiSell: 14041.78, diiNet: 1272.32 },
+      { date: "10 Dec 2026", short: "10 Dec", fiiBuy: 19896.43, fiiSell: 14910.87, fiiNet: 4985.56, diiBuy: 18962.28, diiSell: 15017.89, diiNet: 3944.39 },
+      { date: "09 Dec 2026", short: "09 Dec", fiiBuy: 21051.96, fiiSell: 17639.73, fiiNet: 3412.23, diiBuy: 14969.54, diiSell: 15623.98, diiNet: -654.44 },
+      { date: "08 Dec 2026", short: "08 Dec", fiiBuy: 18907.62, fiiSell: 29138.01, fiiNet: -10230.39, diiBuy: 30565.22, diiSell: 15685.82, diiNet: 14879.40 },
+      { date: "07 Dec 2026", short: "07 Dec", fiiBuy: 12305.21, fiiSell: 11621.57, fiiNet: 683.64, diiBuy: 16205.41, diiSell: 12860.81, diiNet: 3344.60 },
+      { date: "04 Dec 2026", short: "04 Dec", fiiBuy: 12452.48, fiiSell: 12908.79, fiiNet: -456.31, diiBuy: 16147.01, diiSell: 15403.82, diiNet: 743.19 },
+      { date: "03 Dec 2026", short: "03 Dec", fiiBuy: 12994.81, fiiSell: 14090.89, fiiNet: -1096.08, diiBuy: 16532.23, diiSell: 16514.20, diiNet: 18.03 },
+      { date: "02 Dec 2026", short: "02 Dec", fiiBuy: 18495.01, fiiSell: 17206.61, fiiNet: 1288.40, diiBuy: 17077.29, diiSell: 14809.26, diiNet: 2268.03 },
+      { date: "01 Dec 2026", short: "01 Dec", fiiBuy: 18270.23, fiiSell: 17666.17, fiiNet: 604.06, diiBuy: 16117.00, diiSell: 16236.00, diiNet: -119.00 }
+    ];
+
+    const INSTITUTIONAL_DEALS = [
+      { date: "18 Dec 2026", stock: "Atomberg Technologies", entity: "Fidelity Funds - India Focus Fund", category: "FII", action: "BUY", qty: "81,39,148 sh", price: "173.83" },
+      { date: "18 Dec 2026", stock: "Lenskart Solutions", entity: "Morgan Stanley, Societe Generale & Domestic MFs", category: "FII", action: "BUY", qty: "1.26 Cr+ sh", price: "Consortium" },
+      { date: "18 Dec 2026", stock: "Parag Milk Foods", entity: "Kotak Mahindra Mutual Fund", category: "DII", action: "BUY", qty: "55,00,000 sh", price: "362.00" },
+      { date: "18 Dec 2026", stock: "Five-Star Business Finance", entity: "HDFC Mutual Fund", category: "DII", action: "BUY", qty: "40,00,000 sh", price: "Block (~0.8%)" },
+      { date: "18 Dec 2026", stock: "Sambhv Steel Tubes", entity: "Mahindra Manulife MF Small Cap Fund", category: "DII", action: "BUY", qty: "Bulk Deal", price: "NSE" },
+      { date: "18 Dec 2026", stock: "Parag Milk Foods", entity: "International Finance Corporation (IFC)", category: "FII", action: "SELL", qty: "55,00,000 sh", price: "362.00" },
+      { date: "18 Dec 2026", stock: "Five-Star Business Finance", entity: "Peak XV Partners Growth Inv. III", category: "FII", action: "SELL", qty: "51,49,815 sh", price: "Block" },
+      { date: "14 Dec 2026", stock: "Balu Forge Industries", entity: "Morgan Stanley Asia Singapore Pte", category: "FII", action: "BUY", qty: "12,00,000 sh", price: "518.75" },
+      { date: "14 Dec 2026", stock: "GMR Airports Ltd", entity: "GQG Partners Emerging Markets Fund", category: "FII", action: "SELL", qty: "11,77,82,306 sh", price: "93.00" },
+      { date: "14 Dec 2026", stock: "Delhivery Ltd", entity: "Nexus Ventures III Limited", category: "FII", action: "SELL", qty: "53,43,964 sh", price: "475.05" }
+    ];
+
+    // =========================================================================
+    // 2. STATE (INDEPENDENT MULTI-CHART PANES, PER-PANE DRAWINGS & ZOOM/PAN)
+    // =========================================================================
+    function cloneInstruments() {
+      const merged = [
+        ...INSTRUMENTS_SOURCE.map(x => ({ ...x, group: x.group || (x.isIndex ? 'index' : 'n50') })),
+        ...EXTRA_INSTRUMENTS
+      ];
+      return merged.map(item => {
+        const prev = item.prevClose != null ? item.prevClose : +(item.ltp / (1 + (item.pct || 0) / 100)).toFixed(2);
+        const open = item.open != null ? item.open : +(prev * (1 + (item.pct || 0) * 0.0025)).toFixed(2);
+        const high = item.high != null ? item.high : +(Math.max(item.ltp, open, prev) * 1.0065).toFixed(2);
+        const low = item.low != null ? item.low : +(Math.min(item.ltp, open, prev) * 0.9935).toFixed(2);
+        return { ...item, prevClose: prev, open, high, low, chg: +(item.ltp - prev).toFixed(2), lastDir: 0 };
+      });
+    }
+
+    let instruments = cloneInstruments();
+
+    function loadStarred() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('bp_starred') || '[]');
+        if (Array.isArray(saved) && saved.length) return new Set(saved);
+      } catch (e) {}
+      return new Set(['NIFTY 50', 'SENSEX', 'RELIANCE', 'HDFCBANK', 'ICICIBANK', 'TCS', 'SBIN']);
+    }
+    function saveStarred() {
+      try { localStorage.setItem('bp_starred', JSON.stringify([...state.starredSymbols])); } catch (e) {}
+    }
+
+    function createPane(id, symbol, tf = '5m') {
+      return {
+        id,
+        symbol,
+        timeframe: tf,
+        chartType: 'candle',
+        indicators: { sma20: true, ema9: false, ema21: false, bb: false, vwap: true, volume: true, patterns: true, sub: id === 0 ? 'rsi' : 'none' },
+        visibleCount: id === 0 ? 75 : 55,
+        offsetRight: 0, // 0 = anchored to latest bar
+        hoverIdx: -1,
+        drawings: [], // { type: 'hline'|'trend'|'fib', p1, i1, p2, i2 }
+        pendingDraw: null,
+        lastComputed: null
+      };
+    }
+
+    const state = {
+      activeTab: 'terminal',
+      layout: 1, // 1 | 2 | 4
+      activePaneIdx: 0,
+      drawTool: 'cursor', // 'cursor' | 'trend' | 'hline' | 'fib'
+      panes: [
+        createPane(0, 'NIFTY 50', '5m'),
+        createPane(1, 'SENSEX', '5m'),
+        createPane(2, 'RELIANCE', '5m'),
+        createPane(3, 'HDFCBANK', '5m')
+      ],
+      watchlistSearch: '',
+      watchlistFilter: 'all',
+      screenerSearch: '',
+      screenerGroup: 'equities',
+      screenerSector: 'All',
+      fnoSearch: '',
+      fnoBuildup: 'All',
+      ocSymbol: 'NIFTY 50',
+      ocExpiry: '31 Dec 2026|11',
+      ocRange: 8,
+      sortBy: { col: 'symbol', dir: 'asc' },
+      starredSymbols: loadStarred(),
+      voiceEnabled: false,
+      lastVoiceSpokenAt: 0,
+      lastVoiceDir: 0,
+      simRunning: true,
+      simSpeedMs: 500,
+      tickCount: 0,
+      fiiDealFilter: 'all'
+    };
+
+    const getActivePane = () => state.panes[state.activePaneIdx] || state.panes[0];
+    const getInstrument = sym => instruments.find(x => x.symbol === sym) || instruments[0];
+
+    // Seeded deterministic PRNG
+    function hashString(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    }
+    function mulberry32(seed) {
+      return function() {
+        let t = seed += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const candleCache = new Map();
+
+    function buildCandlesForSymbol(item, tf) {
+      const key = `${item.symbol}|${tf}`;
+      if (candleCache.has(key)) return candleCache.get(key);
+      let candles = [];
+      let isExact = false;
+
+      if ((item.symbol === 'NIFTY 50' || item.symbol === 'SENSEX' || item.symbol === 'NIFTY BANK' || item.symbol === 'NIFTY 100') && tf === '5m') {
+        const raw = item.symbol === 'NIFTY 50' ? NIFTY_5M_SERIES : item.symbol === 'SENSEX' ? SENSEX_5M_SERIES : item.symbol === 'NIFTY BANK' ? BANKNIFTY_5M_SERIES : NIFTY100_5M_SERIES;
+        const rng = mulberry32(hashString(key));
+        isExact = true;
+        for (let i = 0; i < raw.length; i++) {
+          const [time, close] = raw[i];
+          const open = i === 0 ? item.open : raw[i - 1][1];
+          const span = Math.abs(close - open) || close * 0.0005;
+          const high = +(Math.max(open, close) + span * (0.25 + rng() * 0.55)).toFixed(2);
+          const low = +(Math.min(open, close) - span * (0.25 + rng() * 0.55)).toFixed(2);
+          const vol = Math.round((item.symbol === 'NIFTY 50' ? 42000 : 19000) * (0.6 + rng() * 1.1) * (i < 6 || i > raw.length - 6 ? 1.5 : 1));
+          candles.push({ time, open, high, low, close, vol });
+        }
+      } else {
+        const tfMap = {
+          '1m': [120, 0.0012, 1], '3m': [110, 0.0018, 3], '5m': [100, 0.0024, 5],
+          '10m': [95, 0.0031, 10], '15m': [85, 0.0038, 15], '30m': [85, 0.0049, 30],
+          '45m': [80, 0.0058, 45], '1H': [80, 0.0065, 60], '2H': [76, 0.0088, 120],
+          '4H': [72, 0.0115, 240], '1D': [90, 0.014, 0], '3D': [75, 0.021, 0],
+          '1W': [72, 0.028, 0], '1M': [48, 0.050, 0], '3M': [36, 0.075, 0],
+          '6M': [28, 0.105, 0], '1Y': [20, 0.150, 0]
+        };
+        const [count, volScale, stepMin] = tfMap[tf] || tfMap['5m'];
+        const rng = mulberry32(hashString(key));
+        const closes = new Array(count);
+        closes[count - 1] = item.ltp;
+        const drift = (item.pct || 0) / 100 / Math.max(count * 0.8, 12);
+        for (let i = count - 2; i >= 0; i--) {
+          const step = (rng() - 0.5) * 2 * volScale - drift * 0.35;
+          closes[i] = +(closes[i + 1] / (1 + step)).toFixed(2);
+        }
+        for (let i = 0; i < count; i++) {
+          const close = closes[i];
+          const open = i === 0 ? +(close * (1 + (rng() - 0.5) * volScale * 0.8)).toFixed(2) : closes[i - 1];
+          const wick = Math.abs(close - open) * (0.3 + rng() * 0.8) + close * volScale * 0.25;
+          const high = +(Math.max(open, close) + wick * 0.65).toFixed(2);
+          const low = +(Math.min(open, close) - wick * 0.65).toFixed(2);
+          const vol = Math.round((item.isIndex ? 38000 : 120000) * (0.55 + rng() * 1.35));
+          let time = '';
+          if (['1m','3m','5m','10m','15m','30m','45m'].includes(tf)) {
+            const m = (9 * 60 + 15 + i * stepMin);
+            time = `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+          } else if (['1H','2H','4H'].includes(tf)) {
+            const hrs = tf === '1H' ? 1 : tf === '2H' ? 2 : 4;
+            const d = new Date(2026, 11, 18, 15, 0);
+            d.setHours(d.getHours() - (count - 1 - i) * hrs);
+            time = `${d.getDate()} ${d.toLocaleString('en-IN', { month: 'short' })} ${String(d.getHours()).padStart(2, '0')}:00`;
+          } else if (tf === '1D' || tf === '3D') {
+            const mult = tf === '1D' ? 1.4 : 3.5;
+            const d = new Date(2026, 11, 18);
+            d.setDate(d.getDate() - Math.round((count - 1 - i) * mult));
+            time = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+          } else if (tf === '1W') {
+            const d = new Date(2026, 11, 18);
+            d.setDate(d.getDate() - (count - 1 - i) * 7);
+            time = d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+          } else if (tf === '1M' || tf === '3M' || tf === '6M') {
+            const stepM = tf === '1M' ? 1 : tf === '3M' ? 3 : 6;
+            const d = new Date(2026, 11, 18);
+            d.setMonth(d.getMonth() - (count - 1 - i) * stepM);
+            time = d.toLocaleDateString('en-IN', { month: 'short', year: '2-digit' });
+          } else {
+            time = String(2026 - (count - 1 - i));
+          }
+          candles.push({ time, open, high, low, close, vol });
+        }
+      }
+      const res = { candles, isExact };
+      candleCache.set(key, res);
+      return res;
+    }
+
+    // =========================================================================
+    // 3. TECHNICAL INDICATORS
+    // =========================================================================
+    function calcSMA(closes, period) {
+      const out = new Array(closes.length).fill(null);
+      let sum = 0;
+      for (let i = 0; i < closes.length; i++) {
+        sum += closes[i];
+        if (i >= period) sum -= closes[i - period];
+        if (i >= period - 1) out[i] = sum / period;
+      }
+      return out;
+    }
+    function calcEMA(closes, period) {
+      const out = new Array(closes.length).fill(null);
+      if (!closes.length) return out;
+      const k = 2 / (period + 1);
+      let ema = closes[0];
+      out[0] = ema;
+      for (let i = 1; i < closes.length; i++) { ema = closes[i] * k + ema * (1 - k); out[i] = ema; }
+      return out;
+    }
+    function calcBB(closes, period = 20, mult = 2) {
+      const mid = calcSMA(closes, period);
+      const upper = new Array(closes.length).fill(null);
+      const lower = new Array(closes.length).fill(null);
+      for (let i = period - 1; i < closes.length; i++) {
+        let sq = 0;
+        for (let j = i - period + 1; j <= i; j++) { const d = closes[j] - mid[i]; sq += d * d; }
+        const std = Math.sqrt(sq / period);
+        upper[i] = mid[i] + mult * std;
+        lower[i] = mid[i] - mult * std;
+      }
+      return { upper, mid, lower };
+    }
+    function calcVWAP(candles) {
+      const out = new Array(candles.length).fill(null);
+      let cumPV = 0, cumV = 0;
+      for (let i = 0; i < candles.length; i++) {
+        const tp = (candles[i].high + candles[i].low + candles[i].close) / 3;
+        const v = candles[i].vol || 1;
+        cumPV += tp * v; cumV += v;
+        out[i] = cumPV / cumV;
+      }
+      return out;
+    }
+    function calcRSI(closes, period = 14) {
+      const out = new Array(closes.length).fill(null);
+      if (closes.length <= period) return out;
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff; else losses -= diff;
+      }
+      let avgGain = gains / period, avgLoss = losses / period;
+      out[period] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        avgGain = (avgGain * (period - 1) + (diff > 0 ? diff : 0)) / period;
+        avgLoss = (avgLoss * (period - 1) + (diff < 0 ? -diff : 0)) / period;
+        out[i] = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
+      }
+      return out;
+    }
+    function calcMACD(closes) {
+      const ema12 = calcEMA(closes, 12);
+      const ema26 = calcEMA(closes, 26);
+      const macd = closes.map((_, i) => ema12[i] - ema26[i]);
+      const signal = calcEMA(macd, 9);
+      const hist = macd.map((v, i) => v - signal[i]);
+      return { macd, signal, hist };
+    }
+    function calcPivots(high, low, close) {
+      const p = (high + low + close) / 3;
+      return { r3: high + 2 * (p - low), r2: p + (high - low), r1: 2 * p - low, p, s1: 2 * p - high, s2: p - (high - low), s3: low - 2 * (high - p) };
+    }
+
+    const fmtNum = (n, d = 2) => n == null || isNaN(n) ? '—' : Number(n).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+    const fmtSign = (n, d = 2) => n == null || isNaN(n) ? '—' : (n > 0 ? '+' : '') + fmtNum(n, d);
+    const fmtCr = n => (n > 0 ? '+' : n < 0 ? '-' : '') + '₹' + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Cr';
+
+    // =========================================================================
+    // 4. IST CLOCK & TICKER STRIP
+    // =========================================================================
+    function updateClock() {
+      const now = new Date();
+      const istStr = now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const clockEl = document.getElementById('ist-clock');
+      if (clockEl) clockEl.textContent = `${istStr} IST`;
+      const istDate = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+      const day = istDate.getDay(), mins = istDate.getHours() * 60 + istDate.getMinutes();
+      const dot = document.getElementById('market-status-dot');
+      const txt = document.getElementById('market-status-text');
+      if (day === 0 || day === 6) {
+        dot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-amber-500';
+        txt.textContent = 'Weekend · Closed';
+      } else if (mins >= 555 && mins <= 930) {
+        dot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse';
+        txt.textContent = 'NSE/BSE Open';
+      } else {
+        dot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-[#e11d48]';
+        txt.textContent = 'Market Closed';
+      }
+    }
+
+    function renderTickerStrip() {
+      const nifty = getInstrument('NIFTY 50');
+      const sensex = getInstrument('SENSEX');
+      const latest = FII_DII_DAILY[0];
+      const rel = getInstrument('RELIANCE');
+      const hdfc = getInstrument('HDFCBANK');
+      const bnf = getInstrument('NIFTY BANK');
+      const gold = getInstrument('GOLD');
+      const silver = getInstrument('SILVER');
+      const crude = getInstrument('CRUDEOIL');
+      const items = [
+        { lbl: 'NIFTY 50', val: fmtNum(nifty.ltp), chg: `${fmtSign(nifty.pct)}%`, pos: nifty.chg >= 0, dir: nifty.lastDir, sym: 'NIFTY 50' },
+        { lbl: 'SENSEX', val: fmtNum(sensex.ltp), chg: `${fmtSign(sensex.pct)}%`, pos: sensex.chg >= 0, dir: sensex.lastDir, sym: 'SENSEX' },
+        { lbl: 'BANKNIFTY', val: fmtNum(bnf.ltp), chg: `${fmtSign(bnf.pct)}%`, pos: bnf.chg >= 0, dir: bnf.lastDir, sym: 'NIFTY BANK' },
+        { lbl: 'GOLD', val: `₹${fmtNum(gold.ltp,0)}`, chg: `${fmtSign(gold.pct)}%`, pos: gold.chg >= 0, dir: gold.lastDir, sym: 'GOLD' },
+        { lbl: 'SILVER', val: `₹${fmtNum(silver.ltp,0)}`, chg: `${fmtSign(silver.pct)}%`, pos: silver.chg >= 0, dir: silver.lastDir, sym: 'SILVER' },
+        { lbl: 'CRUDE', val: `₹${fmtNum(crude.ltp,0)}`, chg: `${fmtSign(crude.pct)}%`, pos: crude.chg >= 0, dir: crude.lastDir, sym: 'CRUDEOIL' },
+        { lbl: `FII (${latest.short})`, val: fmtCr(latest.fiiNet), chg: 'Cash', pos: latest.fiiNet >= 0, tab: 'fii' },
+        { lbl: `DII (${latest.short})`, val: fmtCr(latest.diiNet), chg: 'Cash', pos: latest.diiNet >= 0, tab: 'fii' }
+      ];
+      const el = document.getElementById('kpi-ticker-strip');
+      el.innerHTML = items.map((it, i) => `
+        <button data-tk="${i}" class="flex items-center gap-1.5 px-1.5 py-0.5 rounded hover:bg-slate-200/60 dark:hover:bg-[#252d3d]/60 transition ${it.dir > 0 ? 'flash-up' : it.dir < 0 ? 'flash-down' : ''}">
+          <span class="font-bold text-slate-700 dark:text-[#d1d4dc]">${it.lbl}</span>
+          <span class="font-semibold">${it.val}</span>
+          <span class="${it.pos ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${it.chg}</span>
+        </button>
+      `).join('');
+      el.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const it = items[+btn.dataset.tk];
+          if (it.tab) switchTab(it.tab);
+          else if (it.sym) { assignSymbolToActivePane(it.sym); switchTab('terminal'); }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 5. MULTI-CHART GRID & TRADINGVIEW CANVAS ENGINE
+    // =========================================================================
+    let dragState = null;
+
+    function buildChartGridDOM() {
+      const grid = document.getElementById('chart-grid');
+      if (state.layout === 1) grid.className = 'flex-1 grid grid-cols-1 gap-1 p-1 min-h-[460px] lg:min-h-[540px]';
+      else if (state.layout === 2) grid.className = 'flex-1 grid grid-cols-1 md:grid-cols-2 gap-1 p-1 min-h-[460px] lg:min-h-[540px]';
+      else grid.className = 'flex-1 grid grid-cols-1 md:grid-cols-2 grid-rows-2 gap-1 p-1 min-h-[620px] lg:min-h-[560px]';
+
+      const visiblePanes = state.panes.slice(0, state.layout);
+      grid.innerHTML = visiblePanes.map((pane, idx) => {
+        const isActive = idx === state.activePaneIdx;
+        return `
+          <div data-pane-idx="${idx}" class="chart-pane relative flex flex-col rounded-xl overflow-hidden border transition bg-white dark:bg-[#0f141e] ${
+            isActive ? 'border-[#3f5bd9] ring-1 ring-[#3f5bd9]/40' : 'border-slate-200 dark:border-[#252d3d]'
+          }">
+            <!-- Pane Floating OHLC Header -->
+            <div class="px-2.5 py-1 flex items-center justify-between gap-2 border-b border-slate-100 dark:border-[#252d3d]/70 bg-white/95 dark:bg-[#0f141e]/95 text-[11px] shrink-0">
+              <div class="flex items-center gap-2 min-w-0 truncate">
+                <span class="font-bold text-slate-900 dark:text-[#d1d4dc]" id="pane-sym-${idx}"></span>
+                <span class="text-[10px] font-mono px-1 rounded bg-slate-100 dark:bg-[#161c28] text-slate-500 dark:text-[#9598a1]" id="pane-tf-${idx}"></span>
+                <span class="hidden sm:inline font-mono text-[10px] truncate tabular-nums" id="pane-ohlc-${idx}"></span>
+              </div>
+              <div class="font-mono font-semibold text-right shrink-0 tabular-nums" id="pane-price-${idx}"></div>
+            </div>
+            <!-- Canvas -->
+            <div class="relative flex-1 min-h-[200px] select-none">
+              <canvas id="pane-canvas-${idx}" data-canvas-idx="${idx}" class="w-full h-full block ${state.drawTool === 'cursor' ? 'cursor-crosshair' : 'cursor-cell'}"></canvas>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.chart-pane').forEach(el => {
+        el.addEventListener('mousedown', () => {
+          const idx = +el.dataset.paneIdx;
+          if (state.activePaneIdx !== idx) {
+            state.activePaneIdx = idx;
+            updateActivePaneHighlight();
+            syncToolbarToActivePane();
+            renderBottomStrip();
+          }
+        });
+      });
+
+      grid.querySelectorAll('canvas').forEach(canvas => {
+        const idx = +canvas.dataset.canvasIdx;
+
+        canvas.addEventListener('wheel', e => {
+          e.preventDefault();
+          const pane = state.panes[idx];
+          const step = e.deltaY > 0 ? 6 : -6;
+          pane.visibleCount = Math.max(20, Math.min(130, pane.visibleCount + step));
+          drawPane(idx);
+        }, { passive: false });
+
+        canvas.addEventListener('dblclick', () => {
+          const pane = state.panes[idx];
+          pane.visibleCount = state.layout === 1 ? 75 : 55;
+          pane.offsetRight = 0;
+          drawPane(idx);
+        });
+
+        canvas.addEventListener('mousedown', e => {
+          const pane = state.panes[idx];
+          state.activePaneIdx = idx;
+          if (state.drawTool === 'cursor') {
+            dragState = { idx, startX: e.clientX, startOffset: pane.offsetRight };
+            return;
+          }
+          // Drawing Tools
+          if (!pane.lastComputed) return;
+          const pt = canvasCoordsToData(canvas, e.clientX, e.clientY, pane.lastComputed);
+          if (!pt) return;
+          if (state.drawTool === 'hline') {
+            pane.drawings.push({ type: 'hline', p1: pt.price });
+            state.drawTool = 'cursor';
+            updateDrawToolButtons();
+            drawPane(idx);
+          } else if (state.drawTool === 'trend' || state.drawTool === 'fib') {
+            if (!pane.pendingDraw) {
+              pane.pendingDraw = { type: state.drawTool, i1: pt.idx, p1: pt.price };
+            } else {
+              pane.drawings.push({ type: pane.pendingDraw.type, i1: pane.pendingDraw.i1, p1: pane.pendingDraw.p1, i2: pt.idx, p2: pt.price });
+              pane.pendingDraw = null;
+              state.drawTool = 'cursor';
+              updateDrawToolButtons();
+              drawPane(idx);
+            }
+          }
+        });
+
+        canvas.addEventListener('mousemove', e => {
+          const pane = state.panes[idx];
+          if (dragState && dragState.idx === idx && pane.lastComputed) {
+            const dx = e.clientX - dragState.startX;
+            const pxPerBar = pane.lastComputed.plotW / pane.lastComputed.viewLen;
+            const barsMoved = Math.round(dx / Math.max(2, pxPerBar));
+            const maxOff = Math.max(0, pane.lastComputed.totalLen - 15);
+            pane.offsetRight = Math.max(0, Math.min(maxOff, dragState.startOffset + barsMoved));
+            drawPane(idx);
+            return;
+          }
+          if (!pane.lastComputed) return;
+          const rect = canvas.getBoundingClientRect();
+          const relX = e.clientX - rect.left - pane.lastComputed.padL;
+          const localIdx = Math.floor((relX / pane.lastComputed.plotW) * pane.lastComputed.viewLen);
+          if (localIdx >= 0 && localIdx < pane.lastComputed.viewLen) {
+            pane.hoverIdx = pane.lastComputed.startIdx + localIdx;
+          } else {
+            pane.hoverIdx = -1;
+          }
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const hit = (pane.patternHitBoxes || []).find(b => mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2);
+          canvas.style.cursor = hit ? 'pointer' : (state.drawTool === 'cursor' ? 'crosshair' : 'cell');
+          if (hit) {
+            showPatternTooltip(hit, e.clientX, e.clientY, false);
+          } else if (!patternTooltipPinned) {
+            hidePatternTooltip();
+          }
+          drawPane(idx);
+        });
+
+        canvas.addEventListener('click', e => {
+          const pane = state.panes[idx];
+          const boxes = pane.patternHitBoxes || [];
+          const rect = canvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left;
+          const my = e.clientY - rect.top;
+          const hit = boxes.find(b => mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2);
+          if (hit) {
+            e.stopPropagation();
+            showPatternTooltip(hit, e.clientX, e.clientY, true);
+          } else {
+            hidePatternTooltip();
+          }
+        });
+        canvas.addEventListener('touchstart', e => {
+          if (!e.touches || !e.touches.length) return;
+          const t = e.touches[0];
+          const pane = state.panes[idx];
+          const boxes = pane.patternHitBoxes || [];
+          const rect = canvas.getBoundingClientRect();
+          const mx = t.clientX - rect.left;
+          const my = t.clientY - rect.top;
+          const hit = boxes.find(b => mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2);
+          if (hit) {
+            e.preventDefault();
+            showPatternTooltip(hit, t.clientX, t.clientY, true);
+          } else {
+            hidePatternTooltip();
+          }
+        }, { passive: false });
+        canvas.addEventListener('mouseleave', () => {
+          state.panes[idx].hoverIdx = -1;
+          if (!patternTooltipPinned) hidePatternTooltip();
+          drawPane(idx);
+        });
+      });
+
+      drawAllVisiblePanes();
+    }
+
+    window.addEventListener('mouseup', () => { dragState = null; });
+
+    function canvasCoordsToData(canvas, clientX, clientY, comp) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left - comp.padL;
+      const y = clientY - rect.top - comp.padT;
+      if (x < 0 || x > comp.plotW || y < 0 || y > comp.priceH) return null;
+      const localIdx = Math.max(0, Math.min(comp.viewLen - 1, Math.round((x / comp.plotW) * comp.viewLen - 0.5)));
+      const price = comp.maxP - (y / comp.priceH) * (comp.maxP - comp.minP);
+      return { idx: comp.startIdx + localIdx, price: +price.toFixed(2) };
+    }
+
+    function updateActivePaneHighlight() {
+      document.querySelectorAll('.chart-pane').forEach(el => {
+        const active = +el.dataset.paneIdx === state.activePaneIdx;
+        el.classList.toggle('border-[#3f5bd9]', active);
+        el.classList.toggle('ring-1', active);
+        el.classList.toggle('ring-[#3f5bd9]/40', active);
+        el.classList.toggle('border-slate-200', !active);
+        el.classList.toggle('dark:border-[#252d3d]', !active);
+      });
+      const lbl = document.getElementById('active-pane-label');
+      if (lbl) lbl.textContent = `Pane ${state.activePaneIdx + 1}`;
+    }
+
+    
+    // =========================================================================
+    // PATTERN DETECTION & AI ANALYSIS ENGINE
+    // =========================================================================
+    let patternTooltipPinned = false;
+    function showPatternTooltip(hit, clientX, clientY, pin = false) {
+      const el = document.getElementById('pattern-tooltip');
+      if (!el) return;
+      patternTooltipPinned = pin;
+      const badgeCls = hit.side === 'bull' ? 'bg-[#16a34a]' : hit.side === 'bear' ? 'bg-[#e11d48]' : 'bg-amber-500';
+      const biasTxt = hit.side === 'bull' ? 'Bullish Signal' : hit.side === 'bear' ? 'Bearish Signal' : 'Neutral / Indecision';
+      const biasCls = hit.side === 'bull' ? 'text-[#16a34a]' : hit.side === 'bear' ? 'text-[#e11d48]' : 'text-amber-400';
+      document.getElementById('pt-badge').className = `px-1.5 py-0.5 rounded font-mono text-[10px] font-bold text-white ${badgeCls}`;
+      document.getElementById('pt-badge').textContent = hit.tag;
+      document.getElementById('pt-name').textContent = hit.name;
+      document.getElementById('pt-bias').className = `text-[10px] font-semibold ${biasCls}`;
+      document.getElementById('pt-bias').textContent = `${biasTxt}${hit.time ? ' · ' + hit.time : ''}${hit.price ? ' · ₹' + fmtNum(hit.price) : ''}`;
+      document.getElementById('pt-desc').textContent = hit.desc;
+      el.classList.remove('hidden');
+      const pad = 12;
+      const w = el.offsetWidth || 230;
+      const h = el.offsetHeight || 88;
+      let left = clientX + 12;
+      let top = clientY - h - 12;
+      if (left + w > window.innerWidth - pad) left = window.innerWidth - w - pad;
+      if (left < pad) left = pad;
+      if (top < pad) top = clientY + 14;
+      if (top + h > window.innerHeight - pad) top = window.innerHeight - h - pad;
+      el.style.left = left + 'px';
+      el.style.top = top + 'px';
+    }
+    function hidePatternTooltip() {
+      patternTooltipPinned = false;
+      const el = document.getElementById('pattern-tooltip');
+      if (el) el.classList.add('hidden');
+    }
+
+    function detectPatterns(candles, ema9, ema21, rsi) {
+      const found = [];
+      for (let i = 1; i < candles.length; i++) {
+        const c = candles[i], p = candles[i - 1];
+        const body = Math.abs(c.close - c.open);
+        const range = (c.high - c.low) || 0.0001;
+        const pBody = Math.abs(p.close - p.open);
+        const upperWick = c.high - Math.max(c.open, c.close);
+        const lowerWick = Math.min(c.open, c.close) - c.low;
+
+        // Bullish Engulfing
+        if (p.close < p.open && c.close > c.open && c.open <= p.close && c.close >= p.open && body > pBody * 1.05) {
+          found.push({ i, tag: 'BE', side: 'bull', name: 'Bullish Engulfing', desc: 'Buyers completely engulfed prior red candle body.' });
+        }
+        // Bearish Engulfing
+        else if (p.close > p.open && c.close < c.open && c.open >= p.close && c.close <= p.open && body > pBody * 1.05) {
+          found.push({ i, tag: 'SE', side: 'bear', name: 'Bearish Engulfing', desc: 'Sellers engulfed prior green candle body.' });
+        }
+        // Hammer (Bullish Reversal)
+        else if (lowerWick > body * 2.0 && upperWick < body * 0.6 && body / range < 0.35 && c.close >= c.open) {
+          found.push({ i, tag: 'HM', side: 'bull', name: 'Bullish Hammer', desc: 'Strong lower-wick rejection signals dip buying.' });
+        }
+        // Shooting Star (Bearish Reversal)
+        else if (upperWick > body * 2.0 && lowerWick < body * 0.6 && body / range < 0.35 && c.close <= c.open) {
+          found.push({ i, tag: 'SS', side: 'bear', name: 'Shooting Star', desc: 'Upper-wick rejection signals selling pressure.' });
+        }
+        // Doji (Indecision)
+        else if (body / range < 0.10) {
+          found.push({ i, tag: 'DJ', side: 'neutral', name: 'Doji', desc: 'Tight open/close indicating buyer-seller indecision.' });
+        }
+
+        // EMA 9/21 Crossover
+        if (ema9 && ema21 && ema9[i] != null && ema21[i] != null && ema9[i - 1] != null && ema21[i - 1] != null) {
+          if (ema9[i - 1] <= ema21[i - 1] && ema9[i] > ema21[i]) {
+            found.push({ i, tag: 'BX', side: 'bull', name: 'EMA 9/21 Bull Cross', desc: 'Fast EMA(9) crossed above EMA(21) — bullish momentum.' });
+          } else if (ema9[i - 1] >= ema21[i - 1] && ema9[i] < ema21[i]) {
+            found.push({ i, tag: 'SX', side: 'bear', name: 'EMA 9/21 Bear Cross', desc: 'Fast EMA(9) crossed below EMA(21) — bearish momentum.' });
+          }
+        }
+      }
+      return found;
+    }
+
+    function renderAIAnalysisModal() {
+      const pane = getActivePane();
+      const item = getInstrument(pane.symbol);
+      const { candles } = buildCandlesForSymbol(item, pane.timeframe);
+      const closes = candles.map(c => c.close);
+      const sma20 = calcSMA(closes, 20);
+      const ema9 = calcEMA(closes, 9);
+      const ema21 = calcEMA(closes, 21);
+      const vwap = calcVWAP(candles);
+      const rsi = calcRSI(closes, 14);
+      const macd = calcMACD(closes);
+      const bb = calcBB(closes, 20, 2);
+      const patterns = detectPatterns(candles, ema9, ema21, rsi);
+
+      const last = candles.length - 1;
+      const lastRSI = rsi[last] != null ? rsi[last] : 50;
+      const lastSMA = sma20[last] || item.ltp;
+      const lastE9 = ema9[last] || item.ltp;
+      const lastE21 = ema21[last] || item.ltp;
+      const lastVwap = vwap[last] || item.ltp;
+      const mVal = macd.macd[last] || 0, mSig = macd.signal[last] || 0;
+      const bbU = bb.upper[last] || item.high, bbL = bb.lower[last] || item.low;
+      const piv = calcPivots(item.high, item.low, item.ltp);
+
+      // Weighted Signal Score (-6 to +6)
+      let score = 0;
+      const checks = [];
+      if (item.ltp >= lastSMA) { score++; checks.push({ label: 'Price vs SMA(20)', val: 'Above', ok: true }); }
+      else { score--; checks.push({ label: 'Price vs SMA(20)', val: 'Below', ok: false }); }
+
+      if (lastE9 >= lastE21) { score++; checks.push({ label: 'EMA 9 / 21 Trend', val: 'Bullish Align', ok: true }); }
+      else { score--; checks.push({ label: 'EMA 9 / 21 Trend', val: 'Bearish Align', ok: false }); }
+
+      if (item.ltp >= lastVwap) { score++; checks.push({ label: 'Price vs VWAP', val: 'Above VWAP', ok: true }); }
+      else { score--; checks.push({ label: 'Price vs VWAP', val: 'Below VWAP', ok: false }); }
+
+      if (mVal >= mSig) { score++; checks.push({ label: 'MACD (12,26,9)', val: 'Bullish Cross', ok: true }); }
+      else { score--; checks.push({ label: 'MACD (12,26,9)', val: 'Bearish Cross', ok: false }); }
+
+      if (lastRSI >= 55 && lastRSI < 72) { score++; checks.push({ label: 'RSI(14)', val: `${fmtNum(lastRSI,1)} (Bull)`, ok: true }); }
+      else if (lastRSI <= 45 && lastRSI > 28) { score--; checks.push({ label: 'RSI(14)', val: `${fmtNum(lastRSI,1)} (Bear)`, ok: false }); }
+      else { checks.push({ label: 'RSI(14)', val: `${fmtNum(lastRSI,1)} (${lastRSI >= 72 ? 'OB' : lastRSI <= 28 ? 'OS' : 'Neutral'})`, ok: lastRSI < 72 }); }
+
+      const recentPats = patterns.slice(-6).reverse();
+      if (recentPats[0]) {
+        if (recentPats[0].side === 'bull') score++;
+        else if (recentPats[0].side === 'bear') score--;
+      }
+
+      const bias = score >= 3 ? 'Strong Bullish' : score >= 1 ? 'Bullish Bias' : score <= -3 ? 'Strong Bearish' : score <= -1 ? 'Bearish Bias' : 'Neutral / Range-Bound';
+      const biasCol = score >= 1 ? 'text-[#16a34a] bg-[#16a34a]/15' : score <= -1 ? 'text-[#e11d48] bg-[#e11d48]/15' : 'text-amber-500 bg-amber-500/15';
+      const confidence = Math.min(92, 52 + Math.abs(score) * 7);
+
+      const subtitle = document.getElementById('ai-modal-subtitle');
+      if (subtitle) subtitle.textContent = `${item.symbol} · ${pane.timeframe} Timeframe · LTP ${item.isIndex ? '' : '₹'}${fmtNum(item.ltp)}`;
+
+      const body = document.getElementById('ai-modal-body');
+      if (!body) return;
+      body.innerHTML = `
+        <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] p-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Composite AI Technical Verdict</div>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="px-2.5 py-0.5 rounded font-bold text-xs ${biasCol}">${bias}</span>
+              <span class="font-mono text-slate-400">Score: ${score > 0 ? '+' : ''}${score}/6 · Confidence ${confidence}%</span>
+            </div>
+          </div>
+          <div class="text-right font-mono text-[11px] tabular-nums">
+            <div class="text-slate-400">Bollinger Band Range</div>
+            <div>₹${fmtNum(bbL,1)} — ₹${fmtNum(bbU,1)}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          ${checks.map(ck => `
+            <div class="rounded border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#0f141e] p-2">
+              <div class="text-[10px] text-slate-400">${ck.label}</div>
+              <div class="font-semibold mt-0.5 ${ck.ok ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${ck.val}</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] p-3 space-y-2">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Key Trading Levels &amp; Educational Setup</div>
+          <div class="grid grid-cols-3 gap-2 font-mono text-center tabular-nums">
+            <div class="rounded bg-white dark:bg-[#161c28] p-2 border border-slate-200 dark:border-[#252d3d]">
+              <div class="text-[10px] text-slate-400">Support (S1)</div>
+              <div class="font-bold text-[#e11d48]">${fmtNum(piv.s1,1)}</div>
+            </div>
+            <div class="rounded bg-white dark:bg-[#161c28] p-2 border border-slate-200 dark:border-[#252d3d]">
+              <div class="text-[10px] text-slate-400">Pivot (P)</div>
+              <div class="font-bold text-[#3f5bd9]">${fmtNum(piv.p,1)}</div>
+            </div>
+            <div class="rounded bg-white dark:bg-[#161c28] p-2 border border-slate-200 dark:border-[#252d3d]">
+              <div class="text-[10px] text-slate-400">Resistance (R1)</div>
+              <div class="font-bold text-[#16a34a]">${fmtNum(piv.r1,1)}</div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-[#9598a1] leading-relaxed">
+            ${score >= 1
+              ? `<strong>Bullish framing:</strong> Sustaining above VWAP (${fmtNum(lastVwap,1)}) and Pivot (${fmtNum(piv.p,1)}) keeps upside open toward R1 (${fmtNum(piv.r1,1)}) and R2 (${fmtNum(piv.r2,1)}). Watch S1 (${fmtNum(piv.s1,1)}) as momentum invalidation.`
+              : score <= -1
+                ? `<strong>Bearish framing:</strong> Trading below key moving averages keeps downside risk toward S1 (${fmtNum(piv.s1,1)}) and S2 (${fmtNum(piv.s2,1)}). Reclaiming Pivot (${fmtNum(piv.p,1)}) or EMA(21) (${fmtNum(lastE21,1)}) negates immediate weakness.`
+                : `<strong>Range framing:</strong> Mixed indicator alignment favors waiting for a decisive close outside S1 (${fmtNum(piv.s1,1)}) – R1 (${fmtNum(piv.r1,1)}) with confirming volume and MACD crossover.`}
+          </p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Detected Chart &amp; Indicator Patterns (${patterns.length})</div>
+          ${recentPats.length ? recentPats.map(pt => `
+            <div class="flex items-center justify-between gap-2 rounded border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#0f141e] px-2.5 py-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${pt.side === 'bull' ? 'bg-[#16a34a]/15 text-[#16a34a]' : pt.side === 'bear' ? 'bg-[#e11d48]/15 text-[#e11d48]' : 'bg-amber-500/15 text-amber-500'}">${pt.tag}</span>
+                  <span class="font-bold">${pt.name}</span>
+                </div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${pt.desc}</div>
+              </div>
+              <span class="text-[10px] font-mono text-slate-400 shrink-0">${candles[pt.i]?.time || ''}</span>
+            </div>
+          `).join('') : '<div class="text-slate-400 text-[11px]">No major reversal/crossover patterns detected in the latest bars.</div>'}
+        </div>
+
+        <div class="text-[10px] text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded px-2.5 py-1.5">
+          <strong>Educational Disclaimer:</strong> Automated technical analysis and pattern scanning are for learning and charting only—not registered financial or investment advice.
+        </div>
+      `;
+    }
+
+    function drawAllVisiblePanes() {
+      for (let i = 0; i < state.layout; i++) drawPane(i);
+      renderBottomStrip();
+    }
+
+    function drawPane(idx) {
+      const pane = state.panes[idx];
+      const canvas = document.getElementById(`pane-canvas-${idx}`);
+      if (!pane || !canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      const isDark = document.documentElement.classList.contains('dark');
+      const colBg = isDark ? '#0f141e' : '#ffffff';
+      const colGrid = isDark ? 'rgba(37,45,61,0.85)' : 'rgba(224,227,235,0.9)';
+      const colText = isDark ? '#787b86' : '#5d606b';
+      const colBull = '#16a34a';
+      const colBear = '#e11d48';
+
+      ctx.fillStyle = colBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const item = getInstrument(pane.symbol);
+      const { candles } = buildCandlesForSymbol(item, pane.timeframe);
+      if (!candles.length) return;
+
+      const totalLen = candles.length;
+      const viewLen = Math.min(totalLen, pane.visibleCount);
+      const endIdx = Math.max(viewLen, totalLen - pane.offsetRight);
+      const startIdx = Math.max(0, endIdx - viewLen);
+
+      const closes = candles.map(c => c.close);
+      const sma20 = pane.indicators.sma20 ? calcSMA(closes, 20) : null;
+      const ema9 = pane.indicators.ema9 ? calcEMA(closes, 9) : null;
+      const ema21 = pane.indicators.ema21 ? calcEMA(closes, 21) : null;
+      const bb = pane.indicators.bb ? calcBB(closes, 20, 2) : null;
+      const vwap = pane.indicators.vwap ? calcVWAP(candles) : null;
+      const rsi = pane.indicators.sub === 'rsi' ? calcRSI(closes, 14) : null;
+      const macd = pane.indicators.sub === 'macd' ? calcMACD(closes) : null;
+
+      const padL = 6, padR = 64, padT = 10, padB = 22;
+      const hasSub = pane.indicators.sub !== 'none' && H > 200;
+      const innerH = H - padT - padB;
+      const priceH = hasSub ? innerH * 0.72 : innerH;
+      const subTop = padT + priceH + 10;
+      const subH = hasSub ? innerH - priceH - 10 : 0;
+      const plotW = W - padL - padR;
+
+      let minP = Infinity, maxP = -Infinity, maxV = 0;
+      for (let i = startIdx; i < endIdx; i++) {
+        minP = Math.min(minP, candles[i].low);
+        maxP = Math.max(maxP, candles[i].high);
+        if (bb && bb.upper[i] != null) { maxP = Math.max(maxP, bb.upper[i]); minP = Math.min(minP, bb.lower[i]); }
+        if (candles[i].vol > maxV) maxV = candles[i].vol;
+      }
+      const pPad = (maxP - minP) * 0.10 || maxP * 0.01 || 1;
+      minP -= pPad; maxP += pPad;
+      const rangeP = maxP - minP || 1;
+
+      const xOf = globalIdx => padL + (globalIdx - startIdx + 0.5) * (plotW / viewLen);
+      const yOf = p => padT + ((maxP - p) / rangeP) * priceH;
+      const barW = Math.max(2, Math.min(13, (plotW / viewLen) * 0.68));
+
+      pane.lastComputed = { padL, padT, plotW, priceH, minP, maxP, startIdx, endIdx, viewLen, totalLen };
+
+      // Update pane header
+      const symEl = document.getElementById(`pane-sym-${idx}`);
+      const tfEl = document.getElementById(`pane-tf-${idx}`);
+      const prEl = document.getElementById(`pane-price-${idx}`);
+      const ohlcEl = document.getElementById(`pane-ohlc-${idx}`);
+      if (symEl) symEl.textContent = item.symbol;
+      if (tfEl) tfEl.textContent = pane.timeframe;
+      if (prEl) {
+        prEl.innerHTML = `<span class="${item.chg >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${item.isIndex ? '' : '₹'}${fmtNum(item.ltp)} (${fmtSign(item.pct)}%)</span>`;
+      }
+      const rIdx = pane.hoverIdx >= 0 && pane.hoverIdx < totalLen ? pane.hoverIdx : totalLen - 1;
+      const rc = candles[rIdx];
+      if (ohlcEl && rc) {
+        const up = rc.close >= rc.open;
+        const cCls = up ? 'text-[#16a34a]' : 'text-[#e11d48]';
+        ohlcEl.innerHTML = `<span class="text-[#787b86]">${rc.time}</span> O<span class="${cCls}">${fmtNum(rc.open,1)}</span> H<span class="${cCls}">${fmtNum(rc.high,1)}</span> L<span class="${cCls}">${fmtNum(rc.low,1)}</span> C<span class="${cCls}">${fmtNum(rc.close,1)}</span>`;
+      }
+
+      // Grid lines
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const gridCount = Math.max(3, Math.floor(priceH / 55));
+      for (let g = 0; g <= gridCount; g++) {
+        const y = padT + (g / gridCount) * priceH;
+        const val = maxP - (g / gridCount) * rangeP;
+        ctx.strokeStyle = colGrid;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(padL + plotW, y);
+        ctx.stroke();
+        ctx.fillStyle = colText;
+        ctx.fillText(fmtNum(val, val >= 1000 ? 1 : 2), padL + plotW + 5, y);
+      }
+
+      // Vertical grid lines & time labels
+      const labelStep = Math.max(1, Math.ceil(viewLen / Math.max(3, Math.floor(plotW / 85))));
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      for (let i = startIdx; i < endIdx; i += labelStep) {
+        const x = xOf(i);
+        ctx.strokeStyle = colGrid;
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(x, padT);
+        ctx.lineTo(x, H - padB);
+        ctx.stroke();
+        ctx.fillStyle = colText;
+        ctx.fillText(candles[i].time, x, H - padB + 5);
+      }
+
+      // Volume
+      if (pane.indicators.volume && maxV > 0) {
+        const volBase = padT + priceH;
+        const volMaxH = priceH * 0.20;
+        for (let i = startIdx; i < endIdx; i++) {
+          const c = candles[i];
+          const vh = (c.vol / maxV) * volMaxH;
+          ctx.fillStyle = c.close >= c.open ? 'rgba(22,163,74,0.28)' : 'rgba(225,29,72,0.28)';
+          ctx.fillRect(xOf(i) - barW / 2, volBase - vh, barW, vh);
+        }
+      }
+
+      // Bollinger Bands
+      if (bb) {
+        ctx.beginPath();
+        let started = false;
+        for (let i = startIdx; i < endIdx; i++) {
+          if (bb.upper[i] == null) continue;
+          if (!started) { ctx.moveTo(xOf(i), yOf(bb.upper[i])); started = true; }
+          else ctx.lineTo(xOf(i), yOf(bb.upper[i]));
+        }
+        for (let i = endIdx - 1; i >= startIdx; i--) {
+          if (bb.lower[i] == null) continue;
+          ctx.lineTo(xOf(i), yOf(bb.lower[i]));
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(63,91,217,0.08)';
+        ctx.fill();
+        drawLine(ctx, bb.upper, startIdx, endIdx, xOf, yOf, '#3f5bd9', 1, [3, 3]);
+        drawLine(ctx, bb.lower, startIdx, endIdx, xOf, yOf, '#3f5bd9', 1, [3, 3]);
+      }
+
+      // Candles / Line
+      if (pane.chartType === 'candle') {
+        for (let i = startIdx; i < endIdx; i++) {
+          const c = candles[i];
+          const x = xOf(i);
+          const color = c.close >= c.open ? colBull : colBear;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(x, yOf(c.high));
+          ctx.lineTo(x, yOf(c.low));
+          ctx.stroke();
+          const yTop = yOf(Math.max(c.open, c.close));
+          const yBot = yOf(Math.min(c.open, c.close));
+          ctx.fillStyle = color;
+          ctx.fillRect(x - barW / 2, yTop, barW, Math.max(1.5, yBot - yTop));
+        }
+      } else {
+        const up = item.chg >= 0;
+        const sc = up ? colBull : colBear;
+        const grad = ctx.createLinearGradient(0, padT, 0, padT + priceH);
+        grad.addColorStop(0, up ? 'rgba(22,163,74,0.28)' : 'rgba(225,29,72,0.28)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.beginPath();
+        for (let i = startIdx; i < endIdx; i++) {
+          const x = xOf(i), y = yOf(candles[i].close);
+          if (i === startIdx) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.lineTo(xOf(endIdx - 1), padT + priceH);
+        ctx.lineTo(xOf(startIdx), padT + priceH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+        drawLine(ctx, closes, startIdx, endIdx, xOf, yOf, sc, 1.8, []);
+      }
+
+      // Overlays
+      if (sma20) drawLine(ctx, sma20, startIdx, endIdx, xOf, yOf, '#3f5bd9', 1.4, []);
+      if (ema9) drawLine(ctx, ema9, startIdx, endIdx, xOf, yOf, '#f59e0b', 1.2, []);
+      if (ema21) drawLine(ctx, ema21, startIdx, endIdx, xOf, yOf, '#e91e63', 1.2, []);
+      if (vwap) drawLine(ctx, vwap, startIdx, endIdx, xOf, yOf, '#00bcd4', 1.3, [4, 2]);
+
+      // User Drawings (HLine, Trendline, Fib Retracement)
+      pane.drawings.forEach(d => {
+        if (d.type === 'hline') {
+          const y = yOf(d.p1);
+          ctx.strokeStyle = '#ff9800';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#ff9800';
+          ctx.fillRect(padL + plotW + 1, y - 8, padR - 2, 16);
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(fmtNum(d.p1, 1), padL + plotW + 4, y);
+        } else if (d.type === 'trend') {
+          ctx.strokeStyle = '#3f5bd9';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(xOf(d.i1), yOf(d.p1)); ctx.lineTo(xOf(d.i2), yOf(d.p2)); ctx.stroke();
+        } else if (d.type === 'fib') {
+          const levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+          const colors = ['#787b86','#f44336','#ff9800','#4caf50','#2196f3','#9c27b0','#787b86'];
+          levels.forEach((lv, li) => {
+            const p = d.p1 + (d.p2 - d.p1) * lv;
+            const y = yOf(p);
+            ctx.strokeStyle = colors[li];
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = colors[li];
+            ctx.font = '9px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`${(lv*100).toFixed(1)}% (${fmtNum(p,1)})`, padL + 4, y - 3);
+          });
+        }
+      });
+
+      // Auto-Detected Candlestick & EMA Crossover Pattern Badges (short codes — hover/touch for full form)
+      pane.patternHitBoxes = [];
+      if (pane.indicators.patterns) {
+        const pats = detectPatterns(candles, ema9 || calcEMA(closes, 9), ema21 || calcEMA(closes, 21), rsi);
+        pats.forEach(pt => {
+          if (pt.i < startIdx || pt.i >= endIdx) return;
+          const px = xOf(pt.i);
+          const py = pt.side === 'bull' ? yOf(candles[pt.i].low) + 13 : yOf(candles[pt.i].high) - 13;
+          const bg = pt.side === 'bull' ? '#16a34a' : pt.side === 'bear' ? '#e11d48' : '#f59e0b';
+          ctx.fillStyle = bg;
+          ctx.font = 'bold 8.5px "JetBrains Mono", monospace';
+          const tw = Math.max(18, ctx.measureText(pt.tag).width + 8);
+          const th = 14;
+          const rx = px - tw / 2;
+          const ry = py - th / 2;
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(rx, ry, tw, th, 3) : ctx.rect(rx, ry, tw, th);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pt.tag, px, py + 0.5);
+          pane.patternHitBoxes.push({
+            x1: rx - 6, y1: ry - 6, x2: rx + tw + 6, y2: ry + th + 6,
+            tag: pt.tag, side: pt.side, name: pt.name, desc: pt.desc,
+            time: candles[pt.i].time || '', price: candles[pt.i].close
+          });
+        });
+      }
+
+      // Live Price Tag on Y-Axis
+      const lastClose = candles[totalLen - 1].close;
+      const ly = Math.max(padT + 8, Math.min(padT + priceH - 8, yOf(lastClose)));
+      const pCol = item.chg >= 0 ? colBull : colBear;
+      ctx.setLineDash([2, 2]);
+      ctx.strokeStyle = pCol;
+      ctx.lineWidth = 0.9;
+      ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(padL + plotW, ly); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = pCol;
+      ctx.fillRect(padL + plotW + 1, ly - 9, padR - 2, 18);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(fmtNum(lastClose, lastClose >= 1000 ? 1 : 2), padL + plotW + 4, ly);
+
+      // Sub-panel Oscillator (RSI / MACD)
+      if (hasSub) {
+        ctx.strokeStyle = colGrid;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(padL, subTop - 5); ctx.lineTo(padL + plotW, subTop - 5); ctx.stroke();
+        if (pane.indicators.sub === 'rsi' && rsi) {
+          const yR = v => subTop + ((100 - v) / 100) * subH;
+          [70, 30].forEach(lvl => {
+            ctx.strokeStyle = lvl === 70 ? 'rgba(225,29,72,0.4)' : 'rgba(22,163,74,0.4)';
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath(); ctx.moveTo(padL, yR(lvl)); ctx.lineTo(padL + plotW, yR(lvl)); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = colText; ctx.font = '9px "JetBrains Mono", monospace';
+            ctx.fillText(String(lvl), padL + plotW + 5, yR(lvl));
+          });
+          drawLine(ctx, rsi, startIdx, endIdx, xOf, yR, '#ab47bc', 1.4, []);
+        } else if (pane.indicators.sub === 'macd' && macd) {
+          let mMax = 0.0001;
+          for (let i = startIdx; i < endIdx; i++) mMax = Math.max(mMax, Math.abs(macd.macd[i]), Math.abs(macd.signal[i]), Math.abs(macd.hist[i]));
+          const yM = v => subTop + subH / 2 - (v / (mMax * 1.15)) * (subH / 2);
+          for (let i = startIdx; i < endIdx; i++) {
+            const hv = macd.hist[i];
+            ctx.fillStyle = hv >= 0 ? 'rgba(22,163,74,0.55)' : 'rgba(225,29,72,0.55)';
+            ctx.fillRect(xOf(i) - barW / 2, Math.min(yM(0), yM(hv)), barW, Math.max(1, Math.abs(yM(hv) - yM(0))));
+          }
+          drawLine(ctx, macd.macd, startIdx, endIdx, xOf, yM, '#3f5bd9', 1.2, []);
+          drawLine(ctx, macd.signal, startIdx, endIdx, xOf, yM, '#ff9800', 1.2, []);
+        }
+      }
+
+      // Weekend Market Closed Badge (Angel One style)
+      if (isISTWeekend()) {
+        const badgeText = 'MARKET CLOSED · SAT/SUN';
+        ctx.save();
+        ctx.font = 'bold 9px "Inter", sans-serif';
+        const bw = ctx.measureText(badgeText).width + 14;
+        ctx.fillStyle = isDark ? 'rgba(245,158,11,0.14)' : 'rgba(245,158,11,0.18)';
+        ctx.strokeStyle = 'rgba(245,158,11,0.45)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(padL + 6, padT + 4, bw, 18);
+        ctx.strokeRect(padL + 6, padT + 4, bw, 18);
+        ctx.fillStyle = '#f59e0b';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(badgeText, padL + 13, padT + 13);
+        ctx.restore();
+      }
+
+      // Crosshair
+      if (pane.hoverIdx >= startIdx && pane.hoverIdx < endIdx) {
+        const cx = xOf(pane.hoverIdx);
+        const cy = yOf(candles[pane.hoverIdx].close);
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = isDark ? 'rgba(209,212,220,0.4)' : 'rgba(19,23,34,0.35)';
+        ctx.beginPath();
+        ctx.moveTo(cx, padT); ctx.lineTo(cx, H - padB);
+        ctx.moveTo(padL, cy); ctx.lineTo(padL + plotW, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#3f5bd9';
+        ctx.fillRect(cx - 26, H - padB + 2, 52, 16);
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(candles[pane.hoverIdx].time, cx, H - padB + 10);
+      }
+    }
+
+    function drawLine(ctx, arr, startIdx, endIdx, xOf, yOf, color, width, dash) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.setLineDash(dash || []);
+      ctx.beginPath();
+      let started = false;
+      for (let i = startIdx; i < endIdx; i++) {
+        if (arr[i] == null || isNaN(arr[i])) continue;
+        if (!started) { ctx.moveTo(xOf(i), yOf(arr[i])); started = true; }
+        else ctx.lineTo(xOf(i), yOf(arr[i]));
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderBottomStrip() {
+      const pane = getActivePane();
+      const item = getInstrument(pane.symbol);
+      const piv = calcPivots(item.high, item.low, item.ltp);
+      document.getElementById('active-pane-pivots').innerHTML = `
+        <span class="font-sans font-bold text-slate-400">${item.symbol}:</span>
+        <span class="text-slate-400">O <strong class="text-slate-700 dark:text-[#d1d4dc]">${fmtNum(item.open,1)}</strong></span>
+        <span class="text-slate-400">H <strong class="text-[#16a34a]">${fmtNum(item.high,1)}</strong></span>
+        <span class="text-slate-400">L <strong class="text-[#e11d48]">${fmtNum(item.low,1)}</strong></span>
+        <span class="text-slate-400">PC <strong class="text-slate-700 dark:text-[#d1d4dc]">${fmtNum(item.prevClose,1)}</strong></span>
+        <span class="text-slate-500">|</span>
+        <span class="text-[#e11d48]">S1 ${fmtNum(piv.s1,1)}</span>
+        <span class="text-[#3f5bd9] font-bold">P ${fmtNum(piv.p,1)}</span>
+        <span class="text-[#16a34a]">R1 ${fmtNum(piv.r1,1)}</span>
+      `;
+      const { candles } = buildCandlesForSymbol(item, pane.timeframe);
+      const closes = candles.map(c => c.close);
+      const rsi = calcRSI(closes, 14).filter(v => v != null).pop() || 50;
+      const sma = calcSMA(closes, 20).filter(v => v != null).pop() || item.ltp;
+      const bias = item.ltp >= sma && rsi >= 50 ? 'Bullish' : item.ltp < sma && rsi < 50 ? 'Bearish' : 'Neutral';
+      const bCls = bias === 'Bullish' ? 'bg-[#16a34a]/15 text-[#16a34a]' : bias === 'Bearish' ? 'bg-[#e11d48]/15 text-[#e11d48]' : 'bg-amber-500/15 text-amber-500';
+      document.getElementById('active-pane-verdict').innerHTML = `
+        <span class="font-mono text-slate-400">RSI(14): <strong class="text-slate-700 dark:text-[#d1d4dc]">${fmtNum(rsi,1)}</strong></span>
+        <span class="px-2 py-0.5 rounded font-bold text-[10px] ${bCls}">${bias}</span>
+      `;
+    }
+
+    function syncToolbarToActivePane() {
+      const pane = getActivePane();
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        const active = +btn.dataset.layout === state.layout;
+        btn.className = `layout-btn px-2 py-0.5 rounded text-[10px] font-bold transition ${active ? 'bg-[#3f5bd9] text-white' : 'text-slate-500 dark:text-[#9598a1] hover:text-slate-900 dark:hover:text-white'}`;
+      });
+      document.querySelectorAll('.tf-btn').forEach(btn => {
+        const active = btn.dataset.tf === pane.timeframe;
+        btn.className = `tf-btn px-1.5 py-0.5 rounded text-[11px] font-mono font-semibold transition ${active ? 'bg-[#3f5bd9] text-white' : 'text-slate-600 dark:text-[#9598a1] hover:bg-slate-200 dark:hover:bg-[#252d3d]'}`;
+      });
+      const tfSel = document.getElementById('all-tf-select');
+      if (tfSel) tfSel.value = pane.timeframe;
+      document.querySelectorAll('.ctype-btn').forEach(btn => {
+        const active = btn.dataset.ctype === pane.chartType;
+        btn.className = `ctype-btn px-1.5 py-0.5 rounded text-[11px] font-semibold transition flex items-center gap-1 ${active ? 'bg-[#3f5bd9] text-white' : 'text-slate-500 dark:text-[#9598a1]'}`;
+      });
+      document.querySelectorAll('.ind-btn').forEach(btn => {
+        const active = !!pane.indicators[btn.dataset.ind];
+        btn.className = `ind-btn px-1.5 py-0.5 rounded border font-semibold transition ${active ? 'bg-[#3f5bd9]/15 border-[#3f5bd9]/50 text-[#3f5bd9]' : 'border-slate-200 dark:border-[#252d3d] text-slate-500 dark:text-[#787b86]'}`;
+      });
+      document.querySelectorAll('.sub-btn').forEach(btn => {
+        const active = pane.indicators.sub === btn.dataset.sub;
+        btn.className = `sub-btn px-1.5 py-0.5 rounded border font-semibold transition ${active ? 'bg-purple-500/15 border-purple-500/50 text-purple-400' : 'border-slate-200 dark:border-[#252d3d] text-slate-500 dark:text-[#787b86]'}`;
+      });
+      updateDrawToolButtons();
+      updateActivePaneHighlight();
+    }
+
+    function updateDrawToolButtons() {
+      document.querySelectorAll('.draw-tool-btn').forEach(btn => {
+        const active = btn.dataset.tool === state.drawTool;
+        btn.className = `draw-tool-btn w-8 h-8 rounded flex items-center justify-center transition ${active ? 'bg-[#3f5bd9] text-white' : 'text-slate-500 dark:text-[#9598a1] hover:bg-slate-200 dark:hover:bg-[#252d3d]'}`;
+      });
+    }
+
+    // =========================================================================
+    // 6. WATCHLIST, SCREENER & FII/DII VIEWS
+    // =========================================================================
+    function renderWatchlist() {
+      const q = state.watchlistSearch.trim().toLowerCase();
+      const list = instruments.filter(item => {
+        if (q && !(item.symbol.toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || item.sector.toLowerCase().includes(q) || (item.exchange || '').toLowerCase().includes(q))) return false;
+        if (state.watchlistFilter === 'index') return item.group === 'index';
+        if (state.watchlistFilter === 'n50') return item.group === 'n50';
+        if (state.watchlistFilter === 'next50') return item.group === 'next50';
+        if (state.watchlistFilter === 'cmdty') return item.group === 'cmdty';
+        if (state.watchlistFilter === 'starred') return state.starredSymbols.has(item.symbol);
+        return true;
+      });
+      document.getElementById('watchlist-count').textContent = String(list.length);
+      document.querySelectorAll('.wl-filter-btn').forEach(btn => {
+        const active = btn.dataset.wlFilter === state.watchlistFilter;
+        btn.className = `wl-filter-btn px-2 py-0.5 rounded font-semibold transition ${active ? 'bg-[#3f5bd9] text-white' : 'bg-slate-100 dark:bg-[#0f141e] text-slate-500 dark:text-[#9598a1]'}`;
+      });
+      const activeSym = getActivePane().symbol;
+      const container = document.getElementById('watchlist-items');
+      container.innerHTML = list.map(item => {
+        const pos = item.pct >= 0;
+        const starred = state.starredSymbols.has(item.symbol);
+        const flash = item.lastDir > 0 ? 'flash-up' : item.lastDir < 0 ? 'flash-down' : '';
+        return `
+          <div data-wl-sym="${item.symbol}" class="grid grid-cols-12 items-center px-2.5 py-1.5 text-[11px] cursor-pointer transition ${flash} ${
+            item.symbol === activeSym ? 'bg-[#3f5bd9]/12 border-l-2 border-[#3f5bd9]' : 'hover:bg-slate-50 dark:hover:bg-[#252d3d]/50'
+          }">
+            <div class="col-span-5 flex items-center gap-1 min-w-0">
+              <button data-star-sym="${item.symbol}" class="shrink-0 ${starred ? 'text-amber-400' : 'text-slate-300 dark:text-[#434651] hover:text-amber-400'}">★</button>
+              <span class="font-bold truncate">${item.symbol}</span>
+            </div>
+            <div class="col-span-4 text-right font-mono tabular-nums">${fmtNum(item.ltp, item.ltp >= 1000 ? 1 : 2)}</div>
+            <div class="col-span-3 text-right font-mono font-semibold tabular-nums ${pos ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtSign(item.pct)}%</div>
+          </div>
+        `;
+      }).join('');
+      container.querySelectorAll('[data-wl-sym]').forEach(row => {
+        row.addEventListener('click', e => {
+          const st = e.target.closest('[data-star-sym]');
+          if (st) { e.stopPropagation(); toggleStar(st.dataset.starSym); return; }
+          assignSymbolToActivePane(row.dataset.wlSym);
+        });
+      });
+    }
+
+    function assignSymbolToActivePane(sym) {
+      const pane = getActivePane();
+      pane.symbol = sym;
+      pane.hoverIdx = -1;
+      pane.offsetRight = 0;
+      pane.drawings = [];
+      pane.pendingDraw = null;
+      drawPane(state.activePaneIdx);
+      renderWatchlist();
+      renderBottomStrip();
+    }
+
+    function toggleStar(sym) {
+      if (state.starredSymbols.has(sym)) state.starredSymbols.delete(sym);
+      else state.starredSymbols.add(sym);
+      saveStarred();
+      renderWatchlist();
+      if (state.activeTab === 'stocks') renderScreener();
+    }
+
+    function renderScreener() {
+      const allItems = instruments;
+      const secSel = document.getElementById('screener-sector');
+      if (secSel.options.length <= 1) {
+        [...new Set(allItems.map(s => s.sector))].sort().forEach(sec => {
+          const opt = document.createElement('option'); opt.value = sec; opt.textContent = sec; secSel.appendChild(opt);
+        });
+      }
+      const q = state.screenerSearch.trim().toLowerCase();
+      let rows = allItems.filter(s => {
+        if (state.screenerGroup === 'equities') {
+          if (s.group !== 'n50' && s.group !== 'next50') return false;
+        } else if (state.screenerGroup !== 'all' && s.group !== state.screenerGroup) return false;
+        if (state.screenerSector !== 'All' && s.sector !== state.screenerSector) return false;
+        if (q && !(s.symbol.toLowerCase().includes(q) || s.name.toLowerCase().includes(q) || s.sector.toLowerCase().includes(q) || (s.exchange || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+      const { col, dir } = state.sortBy;
+      rows.sort((a, b) => (col === 'symbol' || col === 'sector' ? a[col].localeCompare(b[col]) : a[col] - b[col]) * (dir === 'asc' ? 1 : -1));
+
+      const tbody = document.getElementById('screener-tbody');
+      tbody.innerHTML = rows.map(s => {
+        const pos = s.pct >= 0;
+        const { candles } = buildCandlesForSymbol(s, '5m');
+        const rsiVal = calcRSI(candles.map(c => c.close), 14).filter(v => v != null).pop() || 50;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#252d3d]/40">
+            <td class="py-2 px-2"><button data-sc-star="${s.symbol}" class="${state.starredSymbols.has(s.symbol) ? 'text-amber-400' : 'text-slate-400'}">★</button></td>
+            <td class="py-2 px-2"><div class="font-bold">${s.symbol}</div><div class="text-[10px] text-slate-400 truncate max-w-[160px]">${s.name}</div></td>
+            <td class="py-2 px-2 text-slate-500 dark:text-[#9598a1]">${s.sector}</td>
+            <td class="py-2 px-2 text-right font-mono font-semibold">₹${fmtNum(s.ltp)}</td>
+            <td class="py-2 px-2 text-right font-mono font-semibold ${pos ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtSign(s.pct)}%</td>
+            <td class="py-2 px-2 text-right font-mono text-slate-500 dark:text-[#9598a1] hidden md:table-cell">${fmtNum(s.low)} – ${fmtNum(s.high)}</td>
+            <td class="py-2 px-2 text-center hidden sm:table-cell"><span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${rsiVal >= 70 ? 'bg-[#e11d48]/15 text-[#e11d48]' : rsiVal <= 30 ? 'bg-[#16a34a]/15 text-[#16a34a]' : 'bg-slate-100 dark:bg-[#0f141e] text-slate-400'}">${fmtNum(rsiVal,1)}</span></td>
+            <td class="py-2 px-2 text-right space-x-1 whitespace-nowrap">
+              <button data-sc-buy="${s.symbol}" title="Paper BUY ${s.symbol}" class="px-1.5 py-1 rounded bg-[#16a34a]/15 hover:bg-[#16a34a] text-[#16a34a] hover:text-white text-[10px] font-bold transition">B</button>
+              <button data-sc-sell="${s.symbol}" title="Paper SELL ${s.symbol}" class="px-1.5 py-1 rounded bg-[#e11d48]/15 hover:bg-[#e11d48] text-[#e11d48] hover:text-white text-[10px] font-bold transition">S</button>
+              <button data-open-single="${s.symbol}" class="px-2 py-1 rounded bg-[#3f5bd9]/15 hover:bg-[#3f5bd9] text-[#3f5bd9] hover:text-white text-[10px] font-bold transition">Chart</button>
+              <button data-open-quad="${s.symbol}" class="px-2 py-1 rounded bg-slate-100 dark:bg-[#0f141e] hover:bg-[#3f5bd9] hover:text-white text-[10px] font-semibold transition">Quad</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      tbody.querySelectorAll('[data-open-single]').forEach(btn => btn.addEventListener('click', () => {
+        assignSymbolToActivePane(btn.dataset.openSingle);
+        switchTab('terminal');
+      }));
+      tbody.querySelectorAll('[data-open-quad]').forEach(btn => btn.addEventListener('click', () => {
+        state.layout = 4;
+        state.activePaneIdx = 3;
+        state.panes[3].symbol = btn.dataset.openQuad;
+        switchTab('terminal');
+      }));
+      tbody.querySelectorAll('[data-sc-star]').forEach(btn => btn.addEventListener('click', () => toggleStar(btn.dataset.scStar)));
+      tbody.querySelectorAll('[data-sc-buy]').forEach(btn => btn.addEventListener('click', () => {
+        const it = getInstrument(btn.dataset.scBuy);
+        window.openCustomOrderModal(it.symbol, it.ltp, 'BUY', 1, 'NSE Cash · Paper Demo');
+      }));
+      tbody.querySelectorAll('[data-sc-sell]').forEach(btn => btn.addEventListener('click', () => {
+        const it = getInstrument(btn.dataset.scSell);
+        window.openCustomOrderModal(it.symbol, it.ltp, 'SELL', 1, 'NSE Cash · Paper Demo');
+      }));
+    }
+
+    // 6B. F&O (FUTURES & OPTIONS) & OPTION CHAIN ENGINE
+    const FNO_LOT_SIZES = {
+      'NIFTY 50': 75, 'SENSEX': 20, 'NIFTY BANK': 35, 'NIFTY NEXT 50': 25,
+      'RELIANCE': 500, 'TCS': 175, 'HDFCBANK': 550, 'INFY': 400, 'ICICIBANK': 700,
+      'SBIN': 750, 'BHARTIARTL': 475, 'AXISBANK': 625, 'LT': 150, 'BAJFINANCE': 125,
+      'ITC': 1600, 'KOTAKBANK': 400, 'ADANIENT': 300, 'MARUTI': 50, 'SUNPHARMA': 350,
+      'WIPRO': 3000, 'HINDUNILVR': 300, 'TITAN': 175, 'NTPC': 1500, 'M&M': 200,
+      'GOLD': 100, 'SILVER': 30, 'CRUDEOIL': 100, 'NATURALGAS': 1250,
+      'COPPER': 2500, 'ALUMINIUM': 5000, 'ZINC': 5000, 'LEAD': 5000, 'NICKEL': 1500
+    };
+    const FNO_STRIKE_STEPS = {
+      'NIFTY 50': 50, 'SENSEX': 100, 'NIFTY BANK': 100, 'NIFTY NEXT 50': 100,
+      'RELIANCE': 20, 'TCS': 50, 'HDFCBANK': 20, 'INFY': 20, 'ICICIBANK': 20,
+      'SBIN': 10, 'BHARTIARTL': 20, 'AXISBANK': 20, 'LT': 50, 'BAJFINANCE': 20,
+      'ITC': 5, 'KOTAKBANK': 20, 'ADANIENT': 50, 'MARUTI': 100, 'SUNPHARMA': 20,
+      'WIPRO': 5, 'HINDUNILVR': 50, 'TITAN': 50, 'NTPC': 5, 'M&M': 50
+    };
+    const FNO_INDEX_SYMS = ['NIFTY 50', 'NIFTY BANK', 'SENSEX', 'NIFTY NEXT 50'];
+    const FNO_STOCK_SYMS = ['RELIANCE','TCS','HDFCBANK','INFY','ICICIBANK','SBIN','BHARTIARTL','AXISBANK','LT','BAJFINANCE','ITC','KOTAKBANK','ADANIENT','MARUTI','SUNPHARMA','WIPRO','HINDUNILVR','TITAN','NTPC','M&M'];
+    const OC_UNDERLYINGS = [...FNO_INDEX_SYMS, ...FNO_STOCK_SYMS];
+
+    // Standard normal CDF (Abramowitz-Stegun approx) for Black-Scholes option pricing
+    function normCDF(x) {
+      const a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741, a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+      const sign = x < 0 ? -1 : 1;
+      x = Math.abs(x) / Math.sqrt(2);
+      const t = 1 / (1 + p * x);
+      const y = 1 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+      return 0.5 * (1 + sign * y);
+    }
+
+    function bsPrice(S, K, T, r, sigma, type) {
+      if (T <= 0.0001) return Math.max(0.05, type === 'CE' ? S - K : K - S);
+      const d1 = (Math.log(S / K) + (r + 0.5 * sigma * sigma) * T) / (sigma * Math.sqrt(T));
+      const d2 = d1 - sigma * Math.sqrt(T);
+      const px = type === 'CE'
+        ? S * normCDF(d1) - K * Math.exp(-r * T) * normCDF(d2)
+        : K * Math.exp(-r * T) * normCDF(-d2) - S * normCDF(-d1);
+      return Math.max(0.05, +px.toFixed(2));
+    }
+
+    function getBuildup(pricePct, oiPct) {
+      if (pricePct >= 0 && oiPct >= 0) return { label: 'Long Buildup', cls: 'bg-[#16a34a]/15 text-[#16a34a]' };
+      if (pricePct >= 0 && oiPct < 0) return { label: 'Short Covering', cls: 'bg-[#3f5bd9]/15 text-[#3f5bd9]' };
+      if (pricePct < 0 && oiPct >= 0) return { label: 'Short Buildup', cls: 'bg-[#e11d48]/15 text-[#e11d48]' };
+      return { label: 'Long Unwinding', cls: 'bg-amber-500/15 text-amber-500' };
+    }
+
+    function buildOptionChainData(sym, expiryStr, rangeN) {
+      const item = getInstrument(sym);
+      const spot = item.ltp;
+      const [expLabel, daysStr] = expiryStr.split('|');
+      const days = Math.max(1, parseInt(daysStr, 10) || 11);
+      const T = days / 365;
+      const r = 0.068; // ~6.8% India risk-free benchmark
+      const step = FNO_STRIKE_STEPS[sym] || (spot > 10000 ? 100 : spot > 2000 ? 50 : spot > 500 ? 10 : 5);
+      const atm = Math.round(spot / step) * step;
+      const baseIv = sym === 'NIFTY 50' ? 0.132 : sym === 'SENSEX' ? 0.128 : sym === 'NIFTY BANK' ? 0.158 : sym === 'NIFTY NEXT 50' ? 0.172 : 0.245;
+      const seed = hashString(sym + expLabel);
+      const rng = mulberry32(seed);
+
+      const rows = [];
+      let totalCeOI = 0, totalPeOI = 0;
+      for (let k = -rangeN; k <= rangeN; k++) {
+        const strike = atm + k * step;
+        const m = (strike - spot) / spot; // moneyness
+        // Volatility smile
+        const ceIv = +(Math.max(0.08, baseIv + Math.abs(m) * 1.15 + (m < 0 ? 0.015 : 0.008) + (rng() - 0.5) * 0.008) * 100).toFixed(2);
+        const peIv = +(Math.max(0.08, baseIv + Math.abs(m) * 1.25 + (m < 0 ? 0.022 : 0.005) + (rng() - 0.5) * 0.008) * 100).toFixed(2);
+        const ceLtp = bsPrice(spot, strike, T, r, ceIv / 100, 'CE');
+        const peLtp = bsPrice(spot, strike, T, r, peIv / 100, 'PE');
+
+        // Synthetic OI peaked slightly above spot for CE (resistance) and slightly below for PE (support)
+        const baseScale = FNO_INDEX_SYMS.includes(sym) ? 100000 : 12000;
+        const ceShape = Math.exp(-Math.pow((k - 1.8) / 4.2, 2)) + (k % 2 === 0 ? 0.25 : 0);
+        const peShape = Math.exp(-Math.pow((k + 1.8) / 4.2, 2)) + (k % 2 === 0 ? 0.22 : 0);
+        const ceOI = Math.round(baseScale * (0.4 + ceShape * 1.8) * (0.8 + rng() * 0.5));
+        const peOI = Math.round(baseScale * (0.4 + peShape * 1.9) * (0.8 + rng() * 0.5));
+        const ceOIChg = Math.round(ceOI * ((rng() - 0.35) * 0.28));
+        const peOIChg = Math.round(peOI * ((rng() - 0.30) * 0.28));
+
+        totalCeOI += ceOI;
+        totalPeOI += peOI;
+        rows.push({ strike, isATM: strike === atm, ceItm: strike < spot, peItm: strike > spot, ceOI, ceOIChg, ceIv, ceLtp, peLtp, peIv, peOIChg, peOI });
+      }
+
+      // Compute Max Pain strike
+      let maxPain = atm, minPain = Infinity;
+      rows.forEach(cand => {
+        let pain = 0;
+        rows.forEach(rw => {
+          if (cand.strike > rw.strike) pain += (cand.strike - rw.strike) * rw.ceOI;
+          if (cand.strike < rw.strike) pain += (rw.strike - cand.strike) * rw.peOI;
+        });
+        if (pain < minPain) { minPain = pain; maxPain = cand.strike; }
+      });
+
+      const atmRow = rows.find(rw => rw.isATM) || rows[Math.floor(rows.length / 2)];
+      const pcr = totalCeOI > 0 ? +(totalPeOI / totalCeOI).toFixed(2) : 1;
+      const straddle = +(atmRow.ceLtp + atmRow.peLtp).toFixed(2);
+      return { item, spot, expLabel, days, atm, step, rows, totalCeOI, totalPeOI, pcr, maxPain, straddle, lot: FNO_LOT_SIZES[sym] || 100 };
+    }
+
+    function fmtOI(n) {
+      if (Math.abs(n) >= 1e5) return (n / 1e5).toFixed(2) + 'L';
+      if (Math.abs(n) >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+      return String(n);
+    }
+
+    function renderFnoView() {
+      const niftyOC = buildOptionChainData('NIFTY 50', '31 Dec 2026|11', 8);
+      const bankOC = buildOptionChainData('NIFTY BANK', '31 Dec 2026|11', 8);
+      const cards = [
+        { label: 'Active Expiry (Monthly)', val: '31 Dec 2026', sub: 'Weekly: 24 Dec 2026 · 4D left', cls: 'text-[#3f5bd9]' },
+        { label: 'NIFTY 50 PCR (OI)', val: niftyOC.pcr.toFixed(2), sub: niftyOC.pcr >= 1 ? 'Bullish / Support bias' : 'Cautious / Resistance bias', cls: niftyOC.pcr >= 1 ? 'text-[#16a34a]' : 'text-[#e11d48]' },
+        { label: 'NIFTY Max Pain', val: fmtNum(niftyOC.maxPain, 0), sub: `ATM Straddle: ₹${fmtNum(niftyOC.straddle)}`, cls: 'text-amber-500' },
+        { label: 'BANKNIFTY PCR (OI)', val: bankOC.pcr.toFixed(2), sub: `Max Pain: ${fmtNum(bankOC.maxPain, 0)}`, cls: bankOC.pcr >= 1 ? 'text-[#16a34a]' : 'text-[#e11d48]' }
+      ];
+      document.getElementById('fno-summary-cards').innerHTML = cards.map(c => `
+        <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-3">
+          <div class="text-[11px] font-medium text-slate-400">${c.label}</div>
+          <div class="text-lg font-bold font-mono tabular-nums mt-0.5 ${c.cls}">${c.val}</div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${c.sub}</div>
+        </div>
+      `).join('');
+
+      // Index Futures cards
+      const idxContainer = document.getElementById('fno-index-cards');
+      idxContainer.innerHTML = FNO_INDEX_SYMS.map(sym => {
+        const it = getInstrument(sym);
+        const lot = FNO_LOT_SIZES[sym] || 50;
+        const rng = mulberry32(hashString(sym + 'fut'));
+        const basisPct = 0.0028 + rng() * 0.0025;
+        const futPrice = +(it.ltp * (1 + basisPct)).toFixed(2);
+        const basis = +(futPrice - it.ltp).toFixed(2);
+        const pos = it.pct >= 0;
+        return `
+          <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] p-3 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold">${sym} FUT</div>
+                <div class="text-[10px] text-slate-400">31 Dec · Lot: ${lot}</div>
+              </div>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${pos ? 'bg-[#16a34a]/15 text-[#16a34a]' : 'bg-[#e11d48]/15 text-[#e11d48]'}">${fmtSign(it.pct)}%</span>
+            </div>
+            <div class="flex items-baseline justify-between font-mono tabular-nums">
+              <div class="text-base font-bold">₹${fmtNum(futPrice)}</div>
+              <div class="text-[10px] text-[#3f5bd9]">Prem: +${fmtNum(basis)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1">
+              <button data-fno-buy="${sym} FUT 31DEC|${futPrice}|${lot}" class="flex-1 py-1 rounded text-[10px] font-bold bg-[#16a34a] hover:bg-[#15803d] text-white transition">BUY</button>
+              <button data-fno-sell="${sym} FUT 31DEC|${futPrice}|${lot}" class="flex-1 py-1 rounded text-[10px] font-bold bg-[#e11d48] hover:bg-[#be123c] text-white transition">SELL</button>
+              <button data-fno-chain="${sym}" class="px-2 py-1 rounded text-[10px] font-bold bg-[#3f5bd9]/15 text-[#3f5bd9] hover:bg-[#3f5bd9] hover:text-white transition">Chain</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Stock Futures table
+      const q = state.fnoSearch.trim().toLowerCase();
+      document.querySelectorAll('.fno-buildup-btn').forEach(b => {
+        const active = b.dataset.buildup === state.fnoBuildup;
+        b.className = `fno-buildup-btn px-2 py-1 rounded text-[11px] font-semibold border transition ${active ? 'bg-[#3f5bd9] text-white border-[#3f5bd9]' : 'border-slate-200 dark:border-[#252d3d] text-slate-500 dark:text-[#9598a1] hover:border-[#3f5bd9]'}`;
+      });
+
+      const stockRows = FNO_STOCK_SYMS.map(sym => {
+        const it = getInstrument(sym);
+        const lot = FNO_LOT_SIZES[sym] || 250;
+        const rng = mulberry32(hashString(sym + 'sfut'));
+        const futPrice = +(it.ltp * (1 + 0.002 + rng() * 0.004)).toFixed(2);
+        const basis = +(futPrice - it.ltp).toFixed(2);
+        const oiChg = +((rng() - 0.42) * 14).toFixed(2);
+        const buildup = getBuildup(it.pct, oiChg);
+        return { it, sym, lot, futPrice, basis, oiChg, buildup };
+      }).filter(r => {
+        if (state.fnoBuildup !== 'All' && r.buildup.label !== state.fnoBuildup) return false;
+        if (q && !(r.sym.toLowerCase().includes(q) || r.it.name.toLowerCase().includes(q) || r.it.sector.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      document.getElementById('fno-stocks-tbody').innerHTML = stockRows.map(r => {
+        const pos = r.it.pct >= 0;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#252d3d]/40">
+            <td class="py-2 px-2"><div class="font-bold">${r.sym} FUT</div><div class="text-[10px] text-slate-400">31 Dec 2026 · ${r.it.sector}</div></td>
+            <td class="py-2 px-2 text-right font-mono">${r.lot}</td>
+            <td class="py-2 px-2 text-right font-mono text-slate-400">₹${fmtNum(r.it.ltp)}</td>
+            <td class="py-2 px-2 text-right font-mono font-semibold">₹${fmtNum(r.futPrice)}</td>
+            <td class="py-2 px-2 text-right font-mono text-[#3f5bd9]">+${fmtNum(r.basis)}</td>
+            <td class="py-2 px-2 text-right font-mono font-semibold ${pos ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtSign(r.it.pct)}%</td>
+            <td class="py-2 px-2 text-right font-mono hidden md:table-cell ${r.oiChg >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtSign(r.oiChg)}%</td>
+            <td class="py-2 px-2 text-center hidden sm:table-cell"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${r.buildup.cls}">${r.buildup.label}</span></td>
+            <td class="py-2 px-2 text-right space-x-1 whitespace-nowrap">
+              <button data-fno-buy="${r.sym} FUT 31DEC|${r.futPrice}|${r.lot}" class="px-1.5 py-1 rounded bg-[#16a34a]/15 hover:bg-[#16a34a] text-[#16a34a] hover:text-white text-[10px] font-bold transition">B</button>
+              <button data-fno-sell="${r.sym} FUT 31DEC|${r.futPrice}|${r.lot}" class="px-1.5 py-1 rounded bg-[#e11d48]/15 hover:bg-[#e11d48] text-[#e11d48] hover:text-white text-[10px] font-bold transition">S</button>
+              <button data-fno-chain="${r.sym}" class="px-2 py-1 rounded bg-[#3f5bd9]/15 hover:bg-[#3f5bd9] text-[#3f5bd9] hover:text-white text-[10px] font-bold transition">Chain</button>
+              <button data-fno-chart="${r.sym}" class="px-1.5 py-1 rounded bg-slate-100 dark:bg-[#0f141e] hover:bg-[#3f5bd9] hover:text-white text-[10px] font-semibold transition">Chart</button>
+            </td>
+          </tr>
+        `;
+      }).join('') || `<tr><td colspan="9" class="py-6 text-center text-slate-400">No F&O contracts match your filter.</td></tr>`;
+
+      // MCX Commodity Futures
+      const cmdties = instruments.filter(x => x.group === 'cmdty');
+      document.getElementById('fno-cmdty-cards').innerHTML = cmdties.map(c => {
+        const lot = FNO_LOT_SIZES[c.symbol] || 100;
+        const pos = c.pct >= 0;
+        return `
+          <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-bold">${c.symbol} <span class="text-[10px] font-normal text-amber-500">MCX</span></div>
+              <div class="text-[10px] text-slate-400 truncate max-w-[140px]">${c.name} · Lot ${lot}</div>
+              <div class="text-sm font-bold font-mono mt-0.5">₹${fmtNum(c.ltp)} <span class="text-[10px] ${pos ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtSign(c.pct)}%</span></div>
+            </div>
+            <div class="flex flex-col gap-1">
+              <div class="flex gap-1">
+                <button data-fno-buy="${c.symbol} MCX FUT|${c.ltp}|${lot}" class="px-2 py-1 rounded text-[10px] font-bold bg-[#16a34a]/15 hover:bg-[#16a34a] text-[#16a34a] hover:text-white transition">B</button>
+                <button data-fno-sell="${c.symbol} MCX FUT|${c.ltp}|${lot}" class="px-2 py-1 rounded text-[10px] font-bold bg-[#e11d48]/15 hover:bg-[#e11d48] text-[#e11d48] hover:text-white transition">S</button>
+              </div>
+              <button data-fno-chart="${c.symbol}" class="px-2 py-1 rounded text-[10px] font-semibold bg-[#3f5bd9]/15 hover:bg-[#3f5bd9] text-[#3f5bd9] hover:text-white transition">Chart</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Attach listeners inside F&O view
+      const fnoSec = document.getElementById('view-fno');
+      fnoSec.querySelectorAll('[data-fno-buy]').forEach(btn => btn.addEventListener('click', () => {
+        const [sym, px, lot] = btn.dataset.fnoBuy.split('|');
+        window.openCustomOrderModal(sym, parseFloat(px), 'BUY', parseInt(lot, 10) || 1, `F&O Futures · Lot ${lot} · Paper Demo`);
+      }));
+      fnoSec.querySelectorAll('[data-fno-sell]').forEach(btn => btn.addEventListener('click', () => {
+        const [sym, px, lot] = btn.dataset.fnoSell.split('|');
+        window.openCustomOrderModal(sym, parseFloat(px), 'SELL', parseInt(lot, 10) || 1, `F&O Futures · Lot ${lot} · Paper Demo`);
+      }));
+      fnoSec.querySelectorAll('[data-fno-chain]').forEach(btn => btn.addEventListener('click', () => {
+        state.ocSymbol = btn.dataset.fnoChain;
+        switchTab('optchain');
+      }));
+      fnoSec.querySelectorAll('[data-fno-chart]').forEach(btn => btn.addEventListener('click', () => {
+        assignSymbolToActivePane(btn.dataset.fnoChart);
+        switchTab('terminal');
+      }));
+    }
+
+    function renderOptionChainView() {
+      const sel = document.getElementById('oc-underlying');
+      if (sel.options.length === 0) {
+        OC_UNDERLYINGS.forEach(sym => {
+          const opt = document.createElement('option');
+          opt.value = sym;
+          opt.textContent = sym;
+          sel.appendChild(opt);
+        });
+      }
+      sel.value = state.ocSymbol;
+      document.getElementById('oc-expiry').value = state.ocExpiry;
+      document.getElementById('oc-range').value = String(state.ocRange);
+
+      const oc = buildOptionChainData(state.ocSymbol, state.ocExpiry, state.ocRange);
+      const maxOI = Math.max(...oc.rows.map(r => Math.max(r.ceOI, r.peOI)), 1);
+
+      const kpis = [
+        { lbl: 'Spot LTP', val: `${oc.item.isIndex ? '' : '₹'}${fmtNum(oc.spot)}`, cls: oc.item.pct >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]' },
+        { lbl: 'ATM Strike', val: fmtNum(oc.atm, 0), cls: 'text-[#3f5bd9]' },
+        { lbl: 'PCR (OI)', val: oc.pcr.toFixed(2), cls: oc.pcr >= 1 ? 'text-[#16a34a]' : 'text-[#e11d48]' },
+        { lbl: 'Max Pain', val: fmtNum(oc.maxPain, 0), cls: 'text-amber-500' },
+        { lbl: 'Total Call / Put OI', val: `${fmtOI(oc.totalCeOI)} / ${fmtOI(oc.totalPeOI)}`, cls: 'text-slate-700 dark:text-slate-200' },
+        { lbl: 'ATM Straddle', val: `₹${fmtNum(oc.straddle)}`, cls: 'text-purple-400' }
+      ];
+      document.getElementById('oc-kpi-strip').innerHTML = kpis.map(k => `
+        <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] px-3 py-2">
+          <div class="text-[10px] uppercase tracking-wider text-slate-400">${k.lbl}</div>
+          <div class="text-sm font-bold font-mono tabular-nums mt-0.5 ${k.cls}">${k.val}</div>
+        </div>
+      `).join('');
+
+      const tbody = document.getElementById('oc-tbody');
+      let spotInserted = false;
+      const htmlRows = [];
+      oc.rows.forEach(r => {
+        if (!spotInserted && r.strike > oc.spot) {
+          spotInserted = true;
+          htmlRows.push(`
+            <tr class="bg-[#3f5bd9]/15 border-y border-[#3f5bd9]/50">
+              <td colspan="9" class="py-1 px-3 text-center text-[10px] font-bold font-mono text-[#3f5bd9]">
+                SPOT PRICE: ${oc.item.isIndex ? '' : '₹'}${fmtNum(oc.spot)} (${fmtSign(oc.item.pct)}%) · Lot Size: ${oc.lot}
+              </td>
+            </tr>
+          `);
+        }
+        const ceBar = Math.round((r.ceOI / maxOI) * 100);
+        const peBar = Math.round((r.peOI / maxOI) * 100);
+        const ceBg = r.isATM ? 'bg-[#3f5bd9]/10' : r.ceItm ? 'bg-amber-500/10' : '';
+        const peBg = r.isATM ? 'bg-[#3f5bd9]/10' : r.peItm ? 'bg-amber-500/10' : '';
+        const expShort = oc.expLabel.replace(' 2026', '').replace(' 2027', '');
+        const ceSym = `${state.ocSymbol} ${r.strike} CE (${expShort})`;
+        const peSym = `${state.ocSymbol} ${r.strike} PE (${expShort})`;
+        htmlRows.push(`
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#252d3d]/40">
+            <td class="py-1.5 px-2 text-right font-mono relative ${ceBg}">
+              <div class="absolute inset-y-0 right-0 bg-[#e11d48]/15 pointer-events-none" style="width:${ceBar}%"></div>
+              <span class="relative z-10">${fmtOI(r.ceOI)}</span>
+            </td>
+            <td class="py-1.5 px-2 text-right font-mono hidden md:table-cell ${ceBg} ${r.ceOIChg >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${r.ceOIChg >= 0 ? '+' : ''}${fmtOI(r.ceOIChg)}</td>
+            <td class="py-1.5 px-2 text-right font-mono text-slate-400 hidden sm:table-cell ${ceBg}">${r.ceIv.toFixed(1)}</td>
+            <td class="py-1.5 px-2 text-right font-mono ${ceBg}">
+              <div class="inline-flex items-center gap-1">
+                <span class="font-bold text-slate-900 dark:text-white mr-1">₹${fmtNum(r.ceLtp)}</span>
+                <button data-oc-trade="${ceSym}|${r.ceLtp}|BUY|${oc.lot}" class="w-4 h-4 rounded text-[9px] font-bold bg-[#16a34a]/20 text-[#16a34a] hover:bg-[#16a34a] hover:text-white transition">B</button>
+                <button data-oc-trade="${ceSym}|${r.ceLtp}|SELL|${oc.lot}" class="w-4 h-4 rounded text-[9px] font-bold bg-[#e11d48]/20 text-[#e11d48] hover:bg-[#e11d48] hover:text-white transition">S</button>
+              </div>
+            </td>
+            <td class="py-1.5 px-3 text-center font-mono font-bold border-x border-slate-200 dark:border-[#252d3d] ${r.isATM ? 'bg-[#3f5bd9] text-white' : 'bg-slate-100 dark:bg-[#0f141e]'}">
+              ${fmtNum(r.strike, 0)}${r.isATM ? '<span class="ml-1 text-[9px] opacity-90">ATM</span>' : ''}
+            </td>
+            <td class="py-1.5 px-2 text-left font-mono ${peBg}">
+              <div class="inline-flex items-center gap-1">
+                <button data-oc-trade="${peSym}|${r.peLtp}|BUY|${oc.lot}" class="w-4 h-4 rounded text-[9px] font-bold bg-[#16a34a]/20 text-[#16a34a] hover:bg-[#16a34a] hover:text-white transition">B</button>
+                <button data-oc-trade="${peSym}|${r.peLtp}|SELL|${oc.lot}" class="w-4 h-4 rounded text-[9px] font-bold bg-[#e11d48]/20 text-[#e11d48] hover:bg-[#e11d48] hover:text-white transition">S</button>
+                <span class="font-bold text-slate-900 dark:text-white ml-1">₹${fmtNum(r.peLtp)}</span>
+              </div>
+            </td>
+            <td class="py-1.5 px-2 text-left font-mono text-slate-400 hidden sm:table-cell ${peBg}">${r.peIv.toFixed(1)}</td>
+            <td class="py-1.5 px-2 text-left font-mono hidden md:table-cell ${peBg} ${r.peOIChg >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${r.peOIChg >= 0 ? '+' : ''}${fmtOI(r.peOIChg)}</td>
+            <td class="py-1.5 px-2 text-left font-mono relative ${peBg}">
+              <div class="absolute inset-y-0 left-0 bg-[#16a34a]/15 pointer-events-none" style="width:${peBar}%"></div>
+              <span class="relative z-10">${fmtOI(r.peOI)}</span>
+            </td>
+          </tr>
+        `);
+      });
+      tbody.innerHTML = htmlRows.join('');
+      tbody.querySelectorAll('[data-oc-trade]').forEach(btn => btn.addEventListener('click', () => {
+        const [sym, px, side, lot] = btn.dataset.ocTrade.split('|');
+        window.openCustomOrderModal(sym, parseFloat(px), side, parseInt(lot, 10) || 1, `Option Chain · Lot ${lot} · Paper Demo`);
+      }));
+    }
+
+    let fiiChartInstance = null;
+    function renderFiiDiiView() {
+      const fiiTotal = FII_DII_DAILY.reduce((s, d) => s + d.fiiNet, 0);
+      const diiTotal = FII_DII_DAILY.reduce((s, d) => s + d.diiNet, 0);
+      const combined = fiiTotal + diiTotal;
+      document.getElementById('fii-summary-cards').innerHTML = [
+        { label: 'FII Net Flow (1–18 Dec 2026)', val: fiiTotal, sub: `${FII_DII_DAILY.filter(d => d.fiiNet > 0).length} buy days / ${FII_DII_DAILY.length} sessions` },
+        { label: 'DII Net Flow (1–18 Dec 2026)', val: diiTotal, sub: `${FII_DII_DAILY.filter(d => d.diiNet > 0).length} buy days / ${FII_DII_DAILY.length} sessions` },
+        { label: 'Combined Institutional Net', val: combined, sub: 'NSE/BSE Provisional Cash Segment' }
+      ].map(c => `
+        <div class="rounded-lg border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] p-4 tabular-nums">
+          <div class="text-xs font-semibold text-slate-500 dark:text-[#9598a1]">${c.label}</div>
+          <div class="text-xl sm:text-2xl font-bold font-mono mt-1 ${c.val >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtCr(c.val)}</div>
+          <div class="text-[11px] text-slate-400 mt-1">${c.sub}</div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.deal-filter-btn').forEach(btn => {
+        const active = btn.dataset.dealFilter === state.fiiDealFilter;
+        btn.className = `deal-filter-btn px-2.5 py-1 rounded text-[11px] font-semibold border transition ${active ? 'bg-[#3f5bd9] border-[#3f5bd9] text-white' : 'border-slate-200 dark:border-[#252d3d] text-slate-500 dark:text-[#9598a1]'}`;
+      });
+      const filteredDeals = INSTITUTIONAL_DEALS.filter(d => state.fiiDealFilter === 'all' ? true : (state.fiiDealFilter === 'BUY' || state.fiiDealFilter === 'SELL' ? d.action === state.fiiDealFilter : d.category === state.fiiDealFilter));
+      document.getElementById('deals-tbody').innerHTML = filteredDeals.map(d => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-[#252d3d]/40">
+          <td class="py-2 px-2 whitespace-nowrap text-slate-500 dark:text-[#9598a1]">${d.date}</td>
+          <td class="py-2 px-2 font-bold">${d.stock}</td>
+          <td class="py-2 px-2 text-slate-600 dark:text-[#d1d4dc]">${d.entity}</td>
+          <td class="py-2 px-2 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${d.category === 'FII' ? 'bg-[#3f5bd9]/15 text-[#3f5bd9]' : 'bg-amber-500/15 text-amber-500'}">${d.category}</span></td>
+          <td class="py-2 px-2 text-center"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${d.action === 'BUY' ? 'bg-[#16a34a]/15 text-[#16a34a]' : 'bg-[#e11d48]/15 text-[#e11d48]'}">${d.action}</span></td>
+          <td class="py-2 px-2 text-right font-mono">${d.qty}</td>
+          <td class="py-2 px-2 text-right font-mono">${d.price}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('fii-daily-tbody').innerHTML = FII_DII_DAILY.map(d => {
+        const comb = d.fiiNet + d.diiNet;
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-[#252d3d]/40">
+            <td class="py-2 px-2 font-medium whitespace-nowrap">${d.date}</td>
+            <td class="py-2 px-2 text-right font-mono text-slate-500 dark:text-[#9598a1]">${fmtNum(d.fiiBuy)}</td>
+            <td class="py-2 px-2 text-right font-mono text-slate-500 dark:text-[#9598a1]">${fmtNum(d.fiiSell)}</td>
+            <td class="py-2 px-2 text-right font-mono font-semibold ${d.fiiNet >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtSign(d.fiiNet)}</td>
+            <td class="py-2 px-2 text-right font-mono text-slate-500 dark:text-[#9598a1]">${fmtNum(d.diiBuy)}</td>
+            <td class="py-2 px-2 text-right font-mono text-slate-500 dark:text-[#9598a1]">${fmtNum(d.diiSell)}</td>
+            <td class="py-2 px-2 text-right font-mono font-semibold ${d.diiNet >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtSign(d.diiNet)}</td>
+            <td class="py-2 px-2 text-right font-mono font-bold ${comb >= 0 ? 'text-[#16a34a]' : 'text-[#e11d48]'}">${fmtSign(comb)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const chron = [...FII_DII_DAILY].reverse();
+      const isDark = document.documentElement.classList.contains('dark');
+      const ctx = document.getElementById('fii-dii-chart').getContext('2d');
+      if (fiiChartInstance) fiiChartInstance.destroy();
+      fiiChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: chron.map(d => d.short),
+          datasets: [
+            { label: 'FII Net (₹ Cr)', data: chron.map(d => d.fiiNet), backgroundColor: '#3f5bd9', borderRadius: 3 },
+            { label: 'DII Net (₹ Cr)', data: chron.map(d => d.diiNet), backgroundColor: '#f59e0b', borderRadius: 3 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmtCr(c.raw)}` } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: isDark ? '#9598a1' : '#5d606b', font: { size: 11 } } },
+            y: { grid: { color: isDark ? 'rgba(37,45,61,0.8)' : 'rgba(224,227,235,0.9)' }, ticks: { color: isDark ? '#9598a1' : '#5d606b', callback: v => (v/1000).toFixed(0)+'k' } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 7. REAL-TIME TICK ENGINE (250ms / 500ms / 1s / 2s + CANDLE ROLLOVER)
+    // =========================================================================
+    
+    function speakAlert(text, force = false) {
+      if (!('speechSynthesis' in window)) return;
+      if (!state.voiceEnabled && !force) return;
+      try {
+        if (force) window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-IN';
+        utter.rate = 1.05;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function updateVoiceUI() {
+      const btn = document.getElementById('voice-toggle-btn');
+      const lbl = document.getElementById('voice-label');
+      const icon = document.getElementById('voice-icon');
+      if (!btn) return;
+      if (state.voiceEnabled) {
+        btn.className = 'flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition border-[#3f5bd9]/50 bg-[#3f5bd9]/15 text-[#3f5bd9]';
+        if (lbl) lbl.textContent = 'Voice: ON';
+        if (icon) icon.setAttribute('data-lucide', 'volume-2');
+      } else {
+        btn.className = 'flex items-center gap-1 px-2 py-1 rounded text-[11px] font-semibold border transition border-slate-200 dark:border-[#252d3d] bg-slate-100 dark:bg-[#0f141e] text-slate-500 dark:text-[#9598a1] hover:border-[#3f5bd9]';
+        if (lbl) lbl.textContent = 'Voice: OFF';
+        if (icon) icon.setAttribute('data-lucide', 'volume-x');
+      }
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function checkActiveVoiceAlert() {
+      if (!state.voiceEnabled || isISTWeekend()) return;
+      const now = Date.now();
+      if (now - state.lastVoiceSpokenAt < 3500) return;
+      const activeItem = getInstrument(getActivePane().symbol);
+      if (!activeItem || !activeItem.lastDir) return;
+      const spokenName = activeItem.symbol.replace(/-/g, ' ');
+      const phrase = activeItem.lastDir > 0 ? `${spokenName} going up` : `${spokenName} going down`;
+      state.lastVoiceSpokenAt = now;
+      state.lastVoiceDir = activeItem.lastDir;
+      speakAlert(phrase, false);
+    }
+
+    
+    function isISTWeekend() {
+      const istDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+      const day = istDate.getDay();
+      return day === 0 || day === 6;
+    }
+
+    function isMarketSessionOpen(isCmdty = false) {
+      if (isISTWeekend()) return false;
+      const istDate = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+      const mins = istDate.getHours() * 60 + istDate.getMinutes();
+      if (isCmdty) return mins >= 540 && mins <= 1410; // MCX 09:00–23:30 IST
+      return mins >= 555 && mins <= 930; // NSE/BSE 09:15–15:30 IST
+    }
+
+    let simTimer = null;
+    function applySimulatedTick() {
+      if (isISTWeekend()) {
+        state.simRunning = false;
+        restartSimTimer();
+        return;
+      }
+      state.tickCount++;
+      const rollCandle = state.tickCount % 16 === 0;
+      instruments.forEach(item => {
+        const vol = item.isIndex ? 0.00032 : 0.00095;
+        const delta = (Math.random() - 0.5) * 2 * vol;
+        const nextLtp = Math.max(1, +(item.ltp * (1 + delta)).toFixed(2));
+        item.lastDir = nextLtp > item.ltp ? 1 : nextLtp < item.ltp ? -1 : 0;
+        item.ltp = nextLtp;
+        item.high = Math.max(item.high, nextLtp);
+        item.low = Math.min(item.low, nextLtp);
+        item.chg = +(nextLtp - item.prevClose).toFixed(2);
+        item.pct = +(((nextLtp - item.prevClose) / item.prevClose) * 100).toFixed(2);
+
+        candleCache.forEach((entry, key) => {
+          if (!key.startsWith(item.symbol + '|')) return;
+          const arr = entry.candles;
+          const last = arr[arr.length - 1];
+          if (rollCandle && arr.length < 180) {
+            const nowStr = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false, hour: '2-digit', minute: '2-digit' });
+            arr.push({ time: nowStr, open: last.close, high: Math.max(last.close, nextLtp), low: Math.min(last.close, nextLtp), close: nextLtp, vol: Math.round(Math.random() * 4000 + 800) });
+          } else {
+            last.close = nextLtp;
+            last.high = Math.max(last.high, nextLtp);
+            last.low = Math.min(last.low, nextLtp);
+            last.vol += Math.round(Math.random() * 900 + 120);
+          }
+        });
+      });
+
+      checkActiveVoiceAlert();
+      renderTickerStrip();
+      if (state.activeTab === 'terminal') {
+        drawAllVisiblePanes();
+        // Throttle watchlist DOM rewrite slightly at 250ms for silky feel
+        if (state.simSpeedMs >= 500 || state.tickCount % 2 === 0) renderWatchlist();
+      } else if (state.activeTab === 'stocks' && state.tickCount % 2 === 0) {
+        renderScreener();
+      }
+    }
+
+    function updateSimUI() {
+      const btn = document.getElementById('sim-toggle-btn');
+      const dot = document.getElementById('sim-dot');
+      const lbl = document.getElementById('sim-label');
+      if (isISTWeekend()) {
+        btn.disabled = true;
+        btn.title = 'Market closed on Saturday & Sunday (like Angel One). Resumes Monday 9:15 AM IST.';
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold border border-amber-500/35 bg-amber-500/10 text-amber-500 cursor-not-allowed';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+        lbl.textContent = 'Closed (Weekend)';
+        return;
+      }
+      btn.disabled = false;
+      if (state.simRunning) {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold border transition border-[#16a34a]/40 bg-[#16a34a]/10 text-[#16a34a]';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse';
+        lbl.textContent = 'Live: ON';
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold border transition border-slate-200 dark:border-[#252d3d] bg-slate-100 dark:bg-[#0f141e] text-slate-500';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        lbl.textContent = 'Live: OFF';
+      }
+    }
+    function restartSimTimer() {
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+      if (isISTWeekend()) {
+        state.simRunning = false;
+        updateSimUI();
+        return;
+      }
+      if (state.simRunning) simTimer = setInterval(applySimulatedTick, state.simSpeedMs);
+      updateSimUI();
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      document.getElementById('view-terminal').classList.toggle('hidden', tab !== 'terminal');
+      document.getElementById('view-stocks').classList.toggle('hidden', tab !== 'stocks');
+      document.getElementById('view-fno').classList.toggle('hidden', tab !== 'fno');
+      document.getElementById('view-optchain').classList.toggle('hidden', tab !== 'optchain');
+      document.getElementById('view-fii').classList.toggle('hidden', tab !== 'fii');
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        if (btn.classList.contains('flex-1')) {
+          btn.className = `nav-tab flex-1 py-1.5 px-1.5 rounded text-[10px] font-semibold text-center whitespace-nowrap ${active ? 'bg-[#3f5bd9] text-white' : 'text-slate-500 dark:text-[#9598a1]'}`;
+        } else {
+          btn.className = `nav-tab h-full px-2.5 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 whitespace-nowrap ${active ? 'border-[#3f5bd9] text-[#3f5bd9]' : 'border-transparent text-slate-500 dark:text-[#9598a1] hover:text-slate-900 dark:hover:text-white'}`;
+        }
+      });
+      if (tab === 'terminal') { syncToolbarToActivePane(); buildChartGridDOM(); renderWatchlist(); }
+      if (tab === 'stocks') renderScreener();
+      if (tab === 'fno') renderFnoView();
+      if (tab === 'optchain') renderOptionChainView();
+      if (tab === 'fii') renderFiiDiiView();
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function initEvents() {
+      document.querySelectorAll('.nav-tab').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+      document.getElementById('voice-toggle-btn').addEventListener('click', () => {
+        state.voiceEnabled = !state.voiceEnabled;
+        updateVoiceUI();
+        if (state.voiceEnabled) {
+          const sym = getActivePane().symbol.replace(/-/g, ' ');
+          state.lastVoiceSpokenAt = Date.now();
+          speakAlert(`Voice alerts on for ${sym}`, true);
+        } else if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+      });
+      
+      // Angel One-Style Paper Order Ticket
+      let aoSide = 'BUY', aoProduct = 'INTRADAY', aoActiveSym = '';
+      function updateAoMargin() {
+        const q = Math.max(1, +document.getElementById('ao-qty').value || 1);
+        const p = Math.max(0, +document.getElementById('ao-price').value || 0);
+        const mult = aoProduct === 'INTRADAY' ? 0.2 : 1.0;
+        document.getElementById('ao-margin').textContent = '₹' + fmtNum(q * p * mult);
+      }
+      window.openCustomOrderModal = function(displaySym, price, side, defaultQty = 10, subtitle = 'Paper Demo') {
+        aoSide = side;
+        aoActiveSym = displaySym;
+        const hdr = document.getElementById('ao-order-header');
+        const subBtn = document.getElementById('ao-submit-btn');
+        hdr.className = `px-4 py-3 text-white flex items-center justify-between ${side === 'BUY' ? 'bg-[#16a34a]' : 'bg-[#e11d48]'}`;
+        subBtn.className = `w-full py-2 rounded-lg font-bold text-white transition ${side === 'BUY' ? 'bg-[#16a34a] hover:bg-[#15803d]' : 'bg-[#e11d48] hover:bg-[#be123c]'}`;
+        subBtn.textContent = `Place Paper ${side} Order`;
+        document.getElementById('ao-order-title').textContent = `${side} ${displaySym}`;
+        document.getElementById('ao-order-ltp').textContent = `LTP: ₹${fmtNum(price)} · ${subtitle}`;
+        document.getElementById('ao-qty').value = defaultQty;
+        document.getElementById('ao-price').value = Number(price).toFixed(2);
+        updateAoMargin();
+        document.getElementById('ao-order-modal').classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      };
+      function openOrderModal(side) {
+        const item = getInstrument(getActivePane().symbol);
+        window.openCustomOrderModal(item.symbol, item.ltp, side, 10, 'Paper Demo');
+      }
+      document.getElementById('ao-buy-btn').addEventListener('click', () => openOrderModal('BUY'));
+      document.getElementById('ao-sell-btn').addEventListener('click', () => openOrderModal('SELL'));
+      document.getElementById('ao-order-close').addEventListener('click', () => document.getElementById('ao-order-modal').classList.add('hidden'));
+      document.getElementById('ao-order-modal').addEventListener('click', e => { if (e.target.id === 'ao-order-modal') document.getElementById('ao-order-modal').classList.add('hidden'); });
+      document.getElementById('ao-qty').addEventListener('input', updateAoMargin);
+      document.getElementById('ao-price').addEventListener('input', updateAoMargin);
+      document.querySelectorAll('.ao-prod-btn').forEach(btn => btn.addEventListener('click', () => {
+        aoProduct = btn.dataset.prod;
+        document.querySelectorAll('.ao-prod-btn').forEach(b => {
+          b.className = `ao-prod-btn py-1.5 rounded font-semibold ${b.dataset.prod === aoProduct ? 'bg-[#3f5bd9] text-white' : 'text-slate-400'}`;
+        });
+        updateAoMargin();
+      }));
+      document.getElementById('ao-submit-btn').addEventListener('click', () => {
+        const sym = aoActiveSym || getActivePane().symbol;
+        const q = Math.max(1, +document.getElementById('ao-qty').value || 1);
+        const p = +document.getElementById('ao-price').value || 0;
+        document.getElementById('ao-order-modal').classList.add('hidden');
+        const toast = document.getElementById('ao-toast');
+        toast.textContent = `Paper ${aoSide}: ${q} × ${sym} @ ₹${fmtNum(p)} (${aoProduct})`;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 3200);
+      });
+
+      document.getElementById('ai-analysis-btn').addEventListener('click', () => {
+        renderAIAnalysisModal();
+        document.getElementById('ai-modal').classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      });
+      document.getElementById('ai-close-btn').addEventListener('click', () => document.getElementById('ai-modal').classList.add('hidden'));
+      document.getElementById('ai-refresh-btn').addEventListener('click', renderAIAnalysisModal);
+      document.getElementById('ai-modal').addEventListener('click', e => {
+        if (e.target.id === 'ai-modal') document.getElementById('ai-modal').classList.add('hidden');
+      });
+      document.getElementById('sim-toggle-btn').addEventListener('click', () => { state.simRunning = !state.simRunning; restartSimTimer(); });
+      document.getElementById('sim-speed-select').addEventListener('change', e => { state.simSpeedMs = +e.target.value; if (state.simRunning) restartSimTimer(); });
+      document.getElementById('reset-snapshot-btn').addEventListener('click', () => {
+        state.simRunning = false; restartSimTimer();
+        instruments = cloneInstruments(); candleCache.clear();
+        renderTickerStrip(); renderWatchlist(); drawAllVisiblePanes();
+        if (state.activeTab === 'stocks') renderScreener();
+      });
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+        drawAllVisiblePanes();
+        if (state.activeTab === 'fii') renderFiiDiiView();
+      });
+
+      // Layout Switcher
+      document.querySelectorAll('.layout-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.layout = +btn.dataset.layout;
+        if (state.activePaneIdx >= state.layout) state.activePaneIdx = 0;
+        syncToolbarToActivePane();
+        buildChartGridDOM();
+        renderWatchlist();
+      }));
+
+      // Active Pane Timeframe / Type / Indicators
+      document.querySelectorAll('.tf-btn').forEach(btn => btn.addEventListener('click', () => {
+        const p = getActivePane(); p.timeframe = btn.dataset.tf; p.offsetRight = 0; p.hoverIdx = -1;
+        syncToolbarToActivePane(); drawPane(state.activePaneIdx); renderBottomStrip();
+      }));
+      document.querySelectorAll('.ctype-btn').forEach(btn => btn.addEventListener('click', () => {
+        getActivePane().chartType = btn.dataset.ctype; syncToolbarToActivePane(); drawPane(state.activePaneIdx);
+      }));
+      document.querySelectorAll('.ind-btn').forEach(btn => btn.addEventListener('click', () => {
+        const p = getActivePane(); p.indicators[btn.dataset.ind] = !p.indicators[btn.dataset.ind];
+        syncToolbarToActivePane(); drawPane(state.activePaneIdx);
+      }));
+      document.querySelectorAll('.sub-btn').forEach(btn => btn.addEventListener('click', () => {
+        getActivePane().indicators.sub = btn.dataset.sub;
+        syncToolbarToActivePane(); drawPane(state.activePaneIdx);
+      }));
+
+      // Drawing Tools
+      document.querySelectorAll('.draw-tool-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.drawTool = btn.dataset.tool;
+        getActivePane().pendingDraw = null;
+        updateDrawToolButtons();
+      }));
+      document.getElementById('clear-drawings-btn').addEventListener('click', () => {
+        const p = getActivePane(); p.drawings = []; p.pendingDraw = null; drawPane(state.activePaneIdx);
+      });
+      document.getElementById('autofit-chart-btn').addEventListener('click', () => {
+        const p = getActivePane(); p.visibleCount = state.layout === 1 ? 75 : 55; p.offsetRight = 0; drawPane(state.activePaneIdx);
+      });
+
+      // Watchlist
+      document.getElementById('watchlist-search').addEventListener('input', e => { state.watchlistSearch = e.target.value; renderWatchlist(); });
+      document.querySelectorAll('.wl-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.watchlistFilter = btn.dataset.wlFilter; renderWatchlist(); }));
+
+      // All Timeframes Dropdown
+      document.getElementById('all-tf-select').addEventListener('change', e => {
+        const p = getActivePane(); p.timeframe = e.target.value; p.offsetRight = 0; p.hoverIdx = -1;
+        syncToolbarToActivePane(); drawPane(state.activePaneIdx); renderBottomStrip();
+      });
+
+      // Add Custom Ticker
+      function addCustomTicker() {
+        const inp = document.getElementById('custom-ticker-input');
+        const raw = (inp.value || '').trim().toUpperCase().replace(/[^A-Z0-9&-]/g, '');
+        if (!raw) return;
+        let existing = instruments.find(x => x.symbol === raw);
+        if (!existing) {
+          const seedPrice = 250 + (hashString(raw) % 3200);
+          const pct = +(((hashString(raw + 'p') % 400) - 200) / 100).toFixed(2);
+          const prev = +(seedPrice / (1 + pct / 100)).toFixed(2);
+          existing = {
+            symbol: raw, name: `${raw} (Custom Tracked)`, exchange: 'NSE', sector: 'Custom',
+            group: 'n50', ltp: seedPrice, prevClose: prev, open: prev,
+            high: +(seedPrice * 1.012).toFixed(2), low: +(seedPrice * 0.988).toFixed(2),
+            chg: +(seedPrice - prev).toFixed(2), pct, lastDir: 0
+          };
+          instruments.unshift(existing);
+        }
+        state.starredSymbols.add(existing.symbol);
+        saveStarred();
+        inp.value = '';
+        assignSymbolToActivePane(existing.symbol);
+      }
+      document.getElementById('add-custom-ticker-btn').addEventListener('click', addCustomTicker);
+      document.getElementById('custom-ticker-input').addEventListener('keydown', e => { if (e.key === 'Enter') addCustomTicker(); });
+
+      // Screener
+      document.getElementById('screener-group').addEventListener('change', e => { state.screenerGroup = e.target.value; renderScreener(); });
+      document.getElementById('screener-search').addEventListener('input', e => { state.screenerSearch = e.target.value; renderScreener(); });
+      document.getElementById('screener-sector').addEventListener('change', e => { state.screenerSector = e.target.value; renderScreener(); });
+      document.querySelectorAll('.sort-th').forEach(th => th.addEventListener('click', () => {
+        const c = th.dataset.sort;
+        if (state.sortBy.col === c) state.sortBy.dir = state.sortBy.dir === 'asc' ? 'desc' : 'asc';
+        else state.sortBy = { col: c, dir: c === 'ltp' || c === 'pct' ? 'desc' : 'asc' };
+        renderScreener();
+      }));
+
+      // F&O & Option Chain Controls
+      document.getElementById('fno-search').addEventListener('input', e => { state.fnoSearch = e.target.value; renderFnoView(); });
+      document.querySelectorAll('.fno-buildup-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.fnoBuildup = btn.dataset.buildup;
+        renderFnoView();
+      }));
+      document.getElementById('fno-goto-optchain').addEventListener('click', () => switchTab('optchain'));
+      document.getElementById('oc-underlying').addEventListener('change', e => { state.ocSymbol = e.target.value; renderOptionChainView(); });
+      document.getElementById('oc-expiry').addEventListener('change', e => { state.ocExpiry = e.target.value; renderOptionChainView(); });
+      document.getElementById('oc-range').addEventListener('change', e => { state.ocRange = parseInt(e.target.value, 10) || 8; renderOptionChainView(); });
+      document.getElementById('oc-open-chart').addEventListener('click', () => { assignSymbolToActivePane(state.ocSymbol); switchTab('terminal'); });
+
+      // FII Filters
+      document.querySelectorAll('.deal-filter-btn').forEach(btn => btn.addEventListener('click', () => { state.fiiDealFilter = btn.dataset.dealFilter; renderFiiDiiView(); }));
+
+      window.addEventListener('resize', () => { if (state.activeTab === 'terminal') drawAllVisiblePanes(); });
+    }
+
+    window.addEventListener('load', () => {
+      updateClock();
+      setInterval(updateClock, 1000);
+      initEvents();
+      renderTickerStrip();
+      switchTab('terminal');
+      if (isISTWeekend()) {
+        state.simRunning = false;
+      }
+      restartSimTimer(); // Auto-freezes on Saturday & Sunday like Angel One
+    });
+  </script>
+
+  <!-- AI TRADING ANALYSIS & PATTERN SCANNER MODAL -->
+  <div id="ai-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-2xl rounded-xl border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-[#252d3d] flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded bg-purple-500/15 text-purple-400 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold leading-none">Myrise AI Trading Analysis</h3>
+            <p id="ai-modal-subtitle" class="text-[11px] text-slate-400 mt-0.5">Live Pattern &amp; Indicator Scanner</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="ai-refresh-btn" class="px-2 py-1 rounded text-[11px] font-semibold bg-[#3f5bd9]/15 text-[#3f5bd9] hover:bg-[#3f5bd9] hover:text-white transition">Rescan</button>
+          <button id="ai-close-btn" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-[#252d3d] text-slate-400"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div id="ai-modal-body" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ANGEL ONE-STYLE PAPER ORDER TICKET MODAL -->
+  <div id="ao-order-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="w-full max-w-sm rounded-xl border border-slate-200 dark:border-[#252d3d] bg-white dark:bg-[#161c28] shadow-2xl overflow-hidden">
+      <div id="ao-order-header" class="px-4 py-3 text-white flex items-center justify-between bg-[#16a34a]">
+        <div>
+          <div class="text-sm font-bold leading-none" id="ao-order-title">BUY NIFTY 50</div>
+          <div class="text-[11px] opacity-90 font-mono mt-0.5" id="ao-order-ltp">LTP: ₹0.00 (Demo Paper Order)</div>
+        </div>
+        <button id="ao-order-close" class="p-1 rounded hover:bg-white/20"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-[#0f141e] p-1 rounded-lg">
+          <button data-prod="INTRADAY" class="ao-prod-btn py-1.5 rounded font-semibold bg-[#3f5bd9] text-white">Intraday (MIS)</button>
+          <button data-prod="DELIVERY" class="ao-prod-btn py-1.5 rounded font-semibold text-slate-400">Delivery (CNC)</button>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-[10px] uppercase text-slate-400 font-semibold">Quantity</label>
+            <input id="ao-qty" type="number" min="1" value="10" class="w-full mt-1 px-2.5 py-1.5 rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] font-mono focus:outline-none focus:border-[#3f5bd9]" />
+          </div>
+          <div>
+            <label class="text-[10px] uppercase text-slate-400 font-semibold">Order Price (₹)</label>
+            <input id="ao-price" type="number" step="0.05" class="w-full mt-1 px-2.5 py-1.5 rounded border border-slate-200 dark:border-[#252d3d] bg-slate-50 dark:bg-[#0f141e] font-mono focus:outline-none focus:border-[#3f5bd9]" />
+          </div>
+        </div>
+        <div class="rounded-lg bg-slate-50 dark:bg-[#0f141e] border border-slate-200 dark:border-[#252d3d] px-3 py-2 flex items-center justify-between font-mono">
+          <span class="text-slate-400 font-sans">Est. Margin Required</span>
+          <strong id="ao-margin">₹0.00</strong>
+        </div>
+        <button id="ao-submit-btn" class="w-full py-2 rounded-lg font-bold text-white bg-[#16a34a] hover:opacity-90 transition">Place Paper Order</button>
+        <p class="text-[10px] text-center text-slate-400">Simulation ticket only — no real broker orders are placed.</p>
+      </div>
+    </div>
+  </div>
+  <div id="ao-toast" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-lg bg-[#161c28] border border-[#3f5bd9] text-white text-xs font-semibold shadow-xl"></div>
+
+  <!-- PATTERN FULL-FORM TOUCH / HOVER POPOVER -->
+  <div id="pattern-tooltip" class="hidden fixed z-50 w-60 rounded-lg border border-[#3f5bd9] bg-[#161c28] text-white shadow-2xl p-2.5 text-xs pointer-events-auto">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-1.5">
+        <span id="pt-badge" class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-[#16a34a] text-white">BE</span>
+        <strong id="pt-name" class="text-xs font-bold leading-tight">Bullish Engulfing</strong>
+      </div>
+      <button type="button" onclick="hidePatternTooltip()" class="text-slate-400 hover:text-white leading-none text-sm px-1" aria-label="Close pattern info">&times;</button>
+    </div>
+    <div id="pt-bias" class="text-[10px] font-semibold text-[#16a34a] mt-1">Bullish Signal</div>
+    <p id="pt-desc" class="text-[11px] text-slate-300 mt-1 leading-snug">Buyers completely engulfed prior red candle body.</p>
+  </div>
+
+</body>
+</html>
